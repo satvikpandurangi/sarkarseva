@@ -1,140 +1,87 @@
-<div align="center">
+# SarkarSeva v2
 
-# 🏛️ SarkarSeva
+An independent government-scheme reference and preparation app: SarkarSeva's
+cream/navy/saffron design with Yojana Saathi's profile, matching and curation API.
+Search 3,397 imported scheme records without an AI key or account; read original
+requirements, save records and prepare document checklists. English, Hindi and
+Kannada navigation is available; original dataset records remain in English.
 
-### AI-powered, multilingual civic services portal for everyday citizens of India
+**Live website:** [sarkarseva-v2.vercel.app](https://sarkarseva-v2.vercel.app).
+The v2.0.3 mobile update passed twenty hosted touch/layout checks across Android
+Chromium, iPhone WebKit, 320px phones and landscape. The v2.0.2 provider release
+also passed a real Groq extraction-to-matching journey. See
+[deployment status](docs/integration/deployment-state.json) for the deployed commits.
 
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=flat&logo=github)](https://github.com/satvikpandurangi/sarkarseva)
-[![Live Demo](https://img.shields.io/badge/Vercel-Live%20Demo-000000?style=flat&logo=vercel)](https://sarkarseva.vercel.app)
-[![Made with TypeScript](https://img.shields.io/badge/TypeScript-98.9%25-3178C6?style=flat&logo=typescript&logoColor=white)](https://github.com/satvikpandurangi/sarkarseva)
+**Imported records are unverified, from a July 2025 dataset.** They are discovery
+leads, not current official policy or eligibility decisions. There is no government
+affiliation, application submission, approval prediction or simulated tracking.
+See [data provenance](docs/integration/DATA_PROVENANCE.md).
 
-[**Live Demo**](https://sarkarseva.vercel.app) · [**Report an Issue**](https://github.com/satvikpandurangi/sarkarseva/issues)
+## Local startup (Windows PowerShell)
 
-</div>
-
----
-
-## 📖 Overview
-
-**SarkarSeva** is an AI-powered, multilingual civic services portal designed to simplify government procedures, document checklists, and schemes for everyday citizens of India. It uses Google's Gemini API to help users navigate bureaucratic processes more easily, presenting information in a clean, conversational interface built with React and Tailwind CSS.
-
-## ✨ Features
-
-- 🤖 **AI-Powered Assistance** — Powered by Google's Gemini API (`@google/genai`) to answer civic and government-procedure queries
-- 🌐 **Multilingual Support** — Designed to serve citizens across different languages
-- 📋 **Document & Scheme Guidance** — Simplifies document checklists and government schemes
-- 💬 **Conversational Markdown Rendering** — Responses rendered with `react-markdown` and GFM support for clear, structured answers
-- 🎨 **Modern, Animated UI** — Smooth interactions powered by `motion` (Framer Motion) and `lucide-react` icons
-- ⚡ **Fast, Server-Rendered Experience** — Built on Vite with an Express/TypeScript backend server
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 19, TypeScript, Vite 6 |
-| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) |
-| AI | Google Gemini API (`@google/genai`) |
-| Backend | Express, Node.js, `tsx` |
-| UI/UX | Framer Motion (`motion`), `lucide-react`, `clsx`, `tailwind-merge` |
-| Content Rendering | `react-markdown`, `remark-gfm` |
-| Deployment | Vercel |
-
-## 📂 Project Structure
-
-```
-sarkarseva/
-├── api/              # API route handlers
-├── public/           # Static assets
-├── src/              # React application source
-├── server.ts         # Express server entry point
-├── vite.config.ts    # Vite configuration
-├── vercel.json       # Vercel deployment configuration
-├── tsconfig.json     # TypeScript configuration
-├── .env.example       # Environment variable reference
-└── package.json
+```powershell
+cd services/api
+uv venv .venv --python 3.12
+uv pip install --python .venv/Scripts/python.exe -r requirements-dev.lock
+uv pip install --python .venv/Scripts/python.exe --no-deps -e .
+# Create .env from .env.example and choose the local SQLite URL in the runbook.
+.venv/Scripts/python.exe -m app.cli.fetch_dataset --output ../../data/schemes/updated_data.csv
+.venv/Scripts/python.exe -m app.cli.bootstrap ../../data/schemes/updated_data.csv --create-tables --report ../../docs/integration/dataset-import.json
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-## 📸 Screenshots
+In another terminal:
 
-<div align="center">
-
-### Home Page
-![Home Page](home_page_screenshot.png)
-
-### AI Assistant View
-![AI Assistant View](Ai_assistant_screenshot.png)
-
-</div>
-
-## 🚀 Installation
-
-**Prerequisites:** Node.js
-
-```bash
-# Clone the repository
-git clone https://github.com/satvikpandurangi/sarkarseva.git
-cd sarkarseva
-
-# Install dependencies
-npm install
+```powershell
+cd apps/web
+npm ci
+# Copy .env.example to .env.local; keep mode=live and optional Supabase values empty.
+npm run dev -- --port 3000
 ```
 
-Set your Gemini API key in `.env.local` (use `.env.example` as a reference):
+Open http://127.0.0.1:3000 . `/health` is process liveness; `/ready` checks the
+database and populated reference catalogue. Full setup, tests and deployment:
+[runbook](docs/integration/RUNBOOK.md).
 
-```
-GEMINI_API_KEY=your_gemini_api_key_here
-```
+## Main routes
 
-<details>
-<summary>📦 Dependency Notes</summary>
+- `/catalogue`: weighted keyword/synonym search, category and government-level filters.
+- `/catalogue/[slug]`: original benefits, conditions and application text, browser-saved preparation checklist.
+- `/assistant`: retrieved passages with record links; extractive search, not generative RAG.
+- `/discover`, `/profile`, `/recommendations`, `/dashboard`: confirmed facts and conservative preliminary matching.
+- `/saved`: browser-saved reference records and the existing reviewed-scheme workflow.
+- `/privacy`, `/disclaimer`, `/help`, `/guide`: data handling and application preparation.
 
-Core dependencies include `@google/genai`, `react`, `react-dom`, `express`, `vite`, and `tailwindcss`. See [`package.json`](https://github.com/satvikpandurangi/sarkarseva/blob/main/package.json) for the full list.
+## Optional providers
 
-</details>
+Core catalogue/search, manual profile entry, matching and checklists need no AI
+provider or authentication. Supabase Auth adds account profile restoration.
+Groq extraction and Sarvam speech are connected and verified on the hosted API
+using synthetic English text and audio. Gemini remains an alternative extractor.
+Configure secrets only on the API,
+never in browser variables or committed files. Curator RAG stays protected; it is
+not a dependency of citizen search. Provider calls have per-process budgets
+(20 extraction and 30 speech requests per minute), not per-user quotas or a
+distributed limiter. Add shared abuse controls before scaling beyond one worker.
+Supabase account restoration and email delivery have not been verified live.
 
-## 💻 Local Development
+## Source projects and deployment status
 
-```bash
-npm run dev
-```
+Built from the user-provided [SarkarSeva](https://github.com/satvikpandurangi/sarkarseva)
+and [Yojana Saathi](https://github.com/aryanbudke/Yojana-Saathi) repositories.
+See [provenance and attribution](docs/integration/DATA_PROVENANCE.md) and
+[integration progress](docs/integration/PROGRESS.md).
 
-This starts the app locally via `tsx server.ts`. Open the printed local URL in your browser to use the app.
+Deployment targets are Vercel (root `apps/web`) and Render (root `services/api`),
+with PostgreSQL/pgvector. The dedicated Supabase database contains all 3,397
+records, checked against the complete pinned source. Restricted-role API checks
+passed. The Vercel frontend and Render backend are live; hosted browser checks
+cover search, saved checklists, manual matching, session deletion, mobile layouts
+and accessibility. The dependency audit reports zero findings after the release
+patches to Next.js 16.4.6 and Zod 4.6.7.
 
-<details>
-<summary>🔧 Other available scripts</summary>
-
-```bash
-npm run build   # Builds the client (Vite) and bundles the server with esbuild
-npm run start   # Runs the production server from dist/server.cjs
-npm run lint    # Type-checks the project with tsc --noEmit
-npm run clean   # Removes build output
-```
-
-</details>
-
-## ☁️ Deployment
-
-SarkarSeva is deployed on **Vercel** and is live at **[sarkarseva.vercel.app](https://sarkarseva.vercel.app)**. The repository includes a `vercel.json` configuration for deployment. To deploy your own instance:
-
-1. Fork or clone this repository.
-2. Import the project into [Vercel](https://vercel.com).
-3. Add the `GEMINI_API_KEY` environment variable in your Vercel project settings.
-4. Deploy.
-
-## 🔮 Future Improvements
-
-- Expand language coverage for broader accessibility
-- Add more government schemes and document checklists
-- Improve mobile responsiveness and offline support
-
-## 🤝 Contributing
-
-Contributions are welcome! To contribute:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes
-4. Open a pull request
-
-Please open an issue first for major changes to discuss what you'd like to change.
-
+The updated version is maintained on `sarkarseva-v2` in the original SarkarSeva
+repository. Its existing `main` version remains available. See the
+[mobile release notes](docs/integration/MOBILE-V2.0.3.md),
+[original v2 release notes](docs/integration/RELEASE-V2.md) and
+[hosted database handoff](docs/integration/HOSTED-DATABASE.md).
