@@ -13,6 +13,7 @@ from app.db.models import EligibilityRule, RequiredDocument, Source
 EXPECTED_TABLES = {
     "admin_audit_log",
     "application_steps",
+    "auth_sessions",
     "eligibility_rules",
     "match_results",
     "match_runs",
@@ -24,6 +25,7 @@ EXPECTED_TABLES = {
     "schemes",
     "sources",
     "staging_schemes",
+    "user_accounts",
 }
 
 
@@ -83,7 +85,7 @@ def test_migrations_form_a_single_linear_head() -> None:
     config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
     config.set_main_option("script_location", str(Path(__file__).parents[1] / "migrations"))
 
-    assert ScriptDirectory.from_config(config).get_heads() == ["20261122_0006"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["20261201_0007"]
 
 
 def test_staging_table_enables_row_level_security() -> None:

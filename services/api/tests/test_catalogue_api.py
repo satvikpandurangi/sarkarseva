@@ -199,5 +199,99 @@ def test_assistant_returns_passages_and_abstains_without_evidence(
     )
     assert catalogue_client.post("/api/v1/assistant", json={"question": " "}).status_code == 422
     assert (
-        catalogue_client.post("/api/v1/assistant", json={"question": "x" * 2001}).status_code == 422
+        catalogue_client.post(
+            "/api/v1/assistant", json={"question": "x" * 2001}
+        ).status_code
+        == 422
     )
+
+
+def test_catalogue_cache_sets_headers_and_invalidates_on_db_change() -> None:
+    engine = create_engine(
+        "sqlite+pysqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    Base.metadata.create_all(engine)
+    factory = create_session_factory(engine)
+    with factory.begin() as session:
+        scheme_id = uuid5(NAMESPACE_URL, "initial-scheme")
+        import_draft_candidates(
+            session,
+            [
+                DraftCandidate(
+                    scheme_id=scheme_id,
+                    version_id=uuid5(scheme_id, "1"),
+                    slug="initial-scheme",
+                    name="Initial Scholarship",
+                    government_level=GovernmentLevel.CENTRAL,
+                    category="Education",
+                    summary="Initial tuition aid.",
+                    benefit_text="Aid",
+                    eligibility_json={
+                        "schema_version": "candidate-import-v1",
+                        "unverified": True,
+                        "raw_eligibility_text": "Students only.",
+                        "raw_documents_text": "ID",
+                        "raw_application_text": "Portal",
+                        "raw_categories": ["Education"],
+                        "raw_tags": [],
+                        "source_dataset": (
+                            "https://www.kaggle.com/datasets/jainamgada45/indian-government-schemes"
+                        ),
+                        "source_sha256": (
+                            "9a6c67185e1455e107630d40a8bcb34c394547adb042a7e580dab2e854734511"
+                        ),
+                    },
+                )
+            ],
+        )
+
+    settings = Settings(_env_file=None, APP_ENV="test", DATABASE_URL="sqlite+pysqlite://")
+    with TestClient(create_app(settings, database_engine=engine)) as client:
+        first = client.get("/api/v1/catalogue?q=scholarship")
+        assert first.status_code == 200
+        assert "max-age=60" in first.headers.get("cache-control", "")
+        assert first.json()["total"] == 1
+
+        detail = client.get("/api/v1/catalogue/initial-scheme")
+        assert detail.status_code == 200
+        assert "max-age=60" in detail.headers.get("cache-control", "")
+
+        with factory.begin() as session:
+            new_id = uuid5(NAMESPACE_URL, "added-scheme")
+            import_draft_candidates(
+                session,
+                [
+                    DraftCandidate(
+                        scheme_id=new_id,
+                        version_id=uuid5(new_id, "1"),
+                        slug="added-scheme",
+                        name="Added Scholarship",
+                        government_level=GovernmentLevel.STATE,
+                        category="Education",
+                        summary="Newly imported tuition aid.",
+                        benefit_text="Aid",
+                        eligibility_json={
+                            "schema_version": "candidate-import-v1",
+                            "unverified": True,
+                            "raw_eligibility_text": "Students only.",
+                            "raw_documents_text": "ID",
+                            "raw_application_text": "Portal",
+                            "raw_categories": ["Education"],
+                            "raw_tags": [],
+                            "source_dataset": (
+                                "https://www.kaggle.com/datasets/jainamgada45/"
+                                "indian-government-schemes"
+                            ),
+                            "source_sha256": (
+                                "9a6c67185e1455e107630d40a8bcb34c394547adb042a7e580dab2e854734511"
+                            ),
+                        },
+                    )
+                ],
+            )
+
+        refreshed = client.get("/api/v1/catalogue?q=scholarship")
+        assert refreshed.status_code == 200
+        assert refreshed.json()["total"] == 2
+        assert client.get("/ready").json()["catalogue_records"] == 2
+    engine.dispose()

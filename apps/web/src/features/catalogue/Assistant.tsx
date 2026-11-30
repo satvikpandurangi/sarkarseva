@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { errorMessage } from "@/lib/api/client";
 import { catalogueApi } from "./api";
 import { catalogueMessages } from "./messages";
+import { cleanSummaryPreview, formatSchemeTitle } from "./readability";
 
 export function Assistant() {
   const { locale, messages } = useI18n();
@@ -34,7 +35,7 @@ export function Assistant() {
           setError("");
           setResult(null);
           try {
-            setResult(await catalogueApi.ask(question));
+            setResult(await catalogueApi.ask(question, locale));
           } catch (e) {
             setError(errorMessage(e, messages.errors));
           } finally {
@@ -68,16 +69,32 @@ export function Assistant() {
         {result && (
           <section className="answer-results">
             <h2>{t.passages}</h2>
-            <p lang="en">{result.answer}</p>
-            {result.sources.map((source) => (
-              <article className="reference-card" key={source.slug}>
-                <h3 lang="en">{source.name}</h3>
-                <blockquote lang="en">{source.excerpt}</blockquote>
-                <Link className="text-link" href={`/catalogue/${source.slug}`}>
-                  {t.sourceRecord} →
-                </Link>
-              </article>
-            ))}
+            <p lang={locale}>{result.answer}</p>
+            {result.sources.map((source) => {
+              const formatted = formatSchemeTitle(source.name);
+              const excerpt = cleanSummaryPreview(
+                source.excerpt,
+                source.name,
+                320,
+              );
+              return (
+                <article className="reference-card" key={source.slug}>
+                  <h3 lang={locale}>{formatted.title}</h3>
+                  {formatted.umbrella && (
+                    <p className="reference-umbrella" lang={locale}>
+                      {t.underScheme}: {formatted.umbrella}
+                    </p>
+                  )}
+                  <blockquote lang={locale}>{excerpt}</blockquote>
+                  <Link
+                    className="text-link"
+                    href={`/catalogue/${source.slug}`}
+                  >
+                    {t.sourceRecord} →
+                  </Link>
+                </article>
+              );
+            })}
           </section>
         )}
       </div>

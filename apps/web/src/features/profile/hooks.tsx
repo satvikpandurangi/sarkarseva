@@ -50,6 +50,10 @@ function useProfileState() {
   const [session, setSession] = useState<ProfileSession | null>(null);
   const revision = useRef(0);
   const hydratedUserId = useRef<string | null>(null);
+  const confirmedFactsRef = useRef<ProfileFacts | null>(null);
+  useEffect(() => {
+    confirmedFactsRef.current = confirmed ? confirmedFacts : null;
+  }, [confirmed, confirmedFacts]);
 
   // Auth can emit the same user as different objects during initial restoration.
   // Depend on identity and serialized facts so that notification cannot cancel
@@ -74,6 +78,7 @@ function useProfileState() {
           setSession(null);
           setReviewing(false);
           setConfirmed(false);
+          setConfirmedFacts(null);
         }
         hydratedUserId.current = null;
         return;
@@ -83,7 +88,12 @@ function useProfileState() {
       hydratedUserId.current = userId;
 
       const parsed = profileSchema.safeParse(JSON.parse(storedFacts));
-      if (!parsed.success) return;
+      if (!parsed.success) {
+        if (confirmedFactsRef.current) {
+          await saveProfileFacts(confirmedFactsRef.current);
+        }
+        return;
+      }
 
       const facts = parsed.data;
       setDraft({
@@ -114,7 +124,7 @@ function useProfileState() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, userId, storedFacts]);
+  }, [authLoading, userId, storedFacts, saveProfileFacts]);
 
   async function saveFacts(facts: ProfileFacts) {
     let active =

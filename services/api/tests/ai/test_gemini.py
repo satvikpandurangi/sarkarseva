@@ -336,6 +336,7 @@ def test_invalid_configuration_still_offers_manual_fallback(
 ) -> None:
     monkeypatch.setenv("GEMINI_MODEL", "../../invalid-model")
     monkeypatch.setenv("SARVAM_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
     get_extractor.cache_clear()
     try:
         response = client.post("/api/v1/profiles/extract", json={"text": MESSAGE})

@@ -4,20 +4,77 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useResource } from "@/lib/api/use-resource";
 import { useI18n } from "@/i18n/client";
+import { format } from "@/i18n/config";
 import { catalogueApi } from "./api";
 import { catalogueMessages } from "./messages";
 import { useBookmarks } from "./storage";
 import { PreparationChecklist } from "./PreparationChecklist";
+import {
+  extractQuickFacts,
+  formatSchemeTitle,
+  parseApplicationSteps,
+  parseBulletPoints,
+} from "./readability";
+
+function StructuredPoints({
+  text,
+  unavailable,
+  locale,
+}: {
+  text: string;
+  unavailable: string;
+  locale: string;
+}) {
+  const points = parseBulletPoints(text);
+  if (!points.length) {
+    return (
+      <p className="record-text" lang={locale}>
+        {unavailable}
+      </p>
+    );
+  }
+  if (points.length === 1) {
+    return (
+      <p className="record-text" lang={locale}>
+        {points[0]}
+      </p>
+    );
+  }
+  return (
+    <ul className="record-bullets" lang={locale}>
+      {points.map((point, index) => (
+        <li key={`${index}-${point.slice(0, 24)}`}>{point}</li>
+      ))}
+    </ul>
+  );
+}
 
 export function RecordDetail({ slug }: { slug: string }) {
   const { locale } = useI18n();
   const t = catalogueMessages[locale];
-  const load = useCallback(() => catalogueApi.detail(slug), [slug]);
+  const load = useCallback(
+    () => catalogueApi.detail(slug, locale),
+    [slug, locale],
+  );
   const resource = useResource(load);
   const bookmarks = useBookmarks();
   const [storageError, setStorageError] = useState(false);
   const record = resource.data;
   const saved = bookmarks.value.some((item) => item.slug === slug);
+
+  const formattedTitle = record ? formatSchemeTitle(record.name) : null;
+  const quickFacts = record ? extractQuickFacts(record) : null;
+  const application = record ? parseApplicationSteps(record.application) : null;
+
+  const applyLabel =
+    quickFacts?.applyMode === "online"
+      ? t.applyOnline
+      : quickFacts?.applyMode === "offline"
+        ? t.applyOffline
+        : quickFacts?.applyMode === "both"
+          ? t.applyBoth
+          : null;
+
   return (
     <section className="record-page">
       <Link href="/catalogue" className="text-link">
@@ -33,21 +90,32 @@ export function RecordDetail({ slug }: { slug: string }) {
           </button>
         </div>
       )}
-      {!resource.loading && !resource.error && record && (
+      {!resource.loading && !resource.error && record && formattedTitle && (
         <>
           <header className="page-heading">
             <p className="eyebrow">
               {record.category} ·{" "}
               {record.government_level === "central" ? t.central : t.state}
             </p>
-            <h1 lang="en">{record.name}</h1>
+            <h1 lang={locale}>{formattedTitle.title}</h1>
+            {formattedTitle.umbrella && (
+              <p className="record-umbrella" lang={locale}>
+                {t.underScheme}: {formattedTitle.umbrella}
+              </p>
+            )}
+            {formattedTitle.original !== formattedTitle.title &&
+              !formattedTitle.umbrella && (
+                <p className="record-umbrella" lang={locale}>
+                  {t.officialTitle}: {formattedTitle.original}
+                </p>
+              )}
             <button
               className="button secondary"
               aria-pressed={saved}
               onClick={() => {
                 const next = saved
                   ? bookmarks.value.filter((item) => item.slug !== slug)
-                  : [...bookmarks.value, { slug, name: record.name }];
+                  : [...bookmarks.value, { slug, name: formattedTitle.title }];
                 setStorageError(!bookmarks.save(next));
               }}
             >
@@ -64,6 +132,55 @@ export function RecordDetail({ slug }: { slug: string }) {
             <p>{t.notice}</p>
             <p className="small">{t.englishData}</p>
           </div>
+          {quickFacts &&
+            (quickFacts.benefitHighlight ||
+              quickFacts.eligibilityHighlight ||
+              quickFacts.department ||
+              applyLabel ||
+              quickFacts.documentCount > 0) && (
+              <section
+                className="reference-card quick-glance"
+                aria-labelledby="quick-glance-title"
+              >
+                <h2 id="quick-glance-title">{t.quickGlance}</h2>
+                <dl className="quick-glance-grid">
+                  {quickFacts.benefitHighlight && (
+                    <div>
+                      <dt>{t.keyBenefit}</dt>
+                      <dd lang={locale}>{quickFacts.benefitHighlight}</dd>
+                    </div>
+                  )}
+                  {quickFacts.eligibilityHighlight && (
+                    <div>
+                      <dt>{t.whoCanApply}</dt>
+                      <dd lang={locale}>{quickFacts.eligibilityHighlight}</dd>
+                    </div>
+                  )}
+                  {applyLabel && (
+                    <div>
+                      <dt>{t.howToApplyMode}</dt>
+                      <dd>{applyLabel}</dd>
+                    </div>
+                  )}
+                  {quickFacts.documentCount > 0 && (
+                    <div>
+                      <dt>{t.documents}</dt>
+                      <dd>
+                        {format(t.documentsCount, {
+                          count: quickFacts.documentCount,
+                        })}
+                      </dd>
+                    </div>
+                  )}
+                  {quickFacts.department && (
+                    <div>
+                      <dt>{t.runBy}</dt>
+                      <dd lang={locale}>{quickFacts.department}</dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            )}
           <div className="record-layout">
             <div className="record-sections">
               {(
@@ -71,16 +188,42 @@ export function RecordDetail({ slug }: { slug: string }) {
                   [t.overview, record.summary],
                   [t.benefits, record.benefits],
                   [t.eligibility, record.eligibility],
-                  [t.application, record.application],
                 ] as const
               ).map(([title, text]) => (
                 <section className="reference-card" key={title}>
                   <h2>{title}</h2>
-                  <p className="record-text" lang="en">
-                    {text || t.unavailable}
-                  </p>
+                  <StructuredPoints
+                    text={text}
+                    unavailable={t.unavailable}
+                    locale={locale}
+                  />
                 </section>
               ))}
+              <section className="reference-card">
+                <h2>{t.application}</h2>
+                {!application || !application.items.length ? (
+                  <p className="record-text" lang={locale}>
+                    {t.unavailable}
+                  </p>
+                ) : application.mode === "steps" ? (
+                  <ol className="record-steps" lang={locale}>
+                    {application.items.map((step, index) => (
+                      <li key={`${index}-${step.slice(0, 24)}`}>
+                        <span className="record-step-num" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <StructuredPoints
+                    text={record.application}
+                    unavailable={t.unavailable}
+                    locale={locale}
+                  />
+                )}
+              </section>
             </div>
             <aside className="record-sidebar">
               <PreparationChecklist slug={slug} text={record.documents} />

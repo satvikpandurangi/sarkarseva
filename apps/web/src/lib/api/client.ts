@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { containsReservedSource } from "@/lib/urls";
+import type { Locale } from "@/i18n/config";
 import { en, type Messages } from "@/i18n/messages/en";
 import { fetchWithRecovery } from "./transport";
 import {
@@ -241,11 +242,12 @@ export function createLiveApi(baseUrl: string, fetcher: typeof fetch = fetch) {
       value: ProfileFacts[ProfileField],
     ) =>
       request("/profiles/answers", answerSchema, { session_id, field, value }),
-    matches: (session_id: string, facts: ProfileFacts) =>
+    matches: (session_id: string, facts: ProfileFacts, lang?: Locale) =>
       request("/matches", matchesSchema, {
         session_id,
         facts: profileSchema.parse(facts),
         limit: 5,
+        ...(lang && lang !== "en" ? { lang } : {}),
       }),
     nextQuestion: (session_id: string, run_id: string) =>
       request("/questions/next", questionSchema, { session_id, run_id }),

@@ -23,6 +23,7 @@ class MatchesRequest(ContractModel):
     session_id: UUID
     facts: ProfileFacts
     limit: int = Field(default=5, ge=1, le=20)
+    lang: Literal["en", "hi", "kn"] = "en"
 
 
 class RuleOutcome(ContractModel):

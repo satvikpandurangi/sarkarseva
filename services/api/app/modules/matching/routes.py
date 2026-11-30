@@ -14,6 +14,7 @@ from app.repositories.matching import MatchRunNotFoundError
 from app.schemas.matching import MatchesRequest, MatchesResponse
 from app.schemas.question import NextQuestionRequest, NextQuestionResponse
 from app.services.profiles import ProfileSessionNotFoundError
+from app.services.scheme_translation import translate_match_results
 
 router = APIRouter(prefix="/api/v1")
 
@@ -37,6 +38,10 @@ def matches(
             status_code=422, detail="Confirmed profile values need correction."
         ) from None
     session.commit()
+    if payload.lang != "en":
+        response = response.model_copy(
+            update={"results": translate_match_results(response.results, payload.lang)}
+        )
     return response
 
 

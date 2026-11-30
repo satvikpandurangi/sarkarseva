@@ -2,9 +2,8 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import SecretStr
-from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -12,16 +11,19 @@ from app.api.dependencies import get_db_session
 from app.modules.ai.gemini import GeminiExtractor, get_extractor
 from app.modules.speech.sarvam import SarvamSpeech, get_speech_service
 from app.schemas.common import HealthResponse
-from app.services.catalogue import draft_query
+from app.services.catalogue import catalogue_count
 
 router = APIRouter(tags=["system"])
 
 
 @router.get("/api/v1/capabilities")
 def capabilities(
+    response: Response,
     extractor: Annotated[GeminiExtractor, Depends(get_extractor)],
     speech: Annotated[SarvamSpeech, Depends(get_speech_service)],
 ) -> dict[str, bool]:
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
+
     def present(value: SecretStr | None) -> bool:
         return bool(value and value.get_secret_value().strip())
 
@@ -39,7 +41,7 @@ def capabilities(
 def readiness(session: Annotated[Session, Depends(get_db_session)]) -> dict[str, object]:
     """Distinguish a live process from a connected, populated scheme catalogue."""
     try:
-        count = session.scalar(select(func.count()).select_from(draft_query().subquery())) or 0
+        count = catalogue_count(session)
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Scheme service is not ready.") from None
     if count == 0:

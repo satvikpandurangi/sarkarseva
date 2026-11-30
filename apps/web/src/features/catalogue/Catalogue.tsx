@@ -9,6 +9,11 @@ import { useI18n } from "@/i18n/client";
 import { useResource } from "@/lib/api/use-resource";
 import { catalogueApi } from "./api";
 import { catalogueMessages } from "./messages";
+import {
+  cleanSummaryPreview,
+  formatSchemeTitle,
+  translateCategoryLabel,
+} from "./readability";
 
 export function Catalogue() {
   const { locale } = useI18n();
@@ -27,7 +32,10 @@ export function Catalogue() {
       : 0;
   query.set("offset", String(offset));
   const serialized = query.toString();
-  const load = useCallback(() => catalogueApi.list(serialized), [serialized]);
+  const load = useCallback(
+    () => catalogueApi.list(serialized, locale),
+    [serialized, locale],
+  );
   const resource = useResource(load);
   function pageLink(nextOffset: number) {
     const next = new URLSearchParams(serialized);
@@ -65,7 +73,9 @@ export function Catalogue() {
           >
             <option value="">{t.allCategories}</option>
             {resource.data?.categories.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {translateCategoryLabel(c, locale)}
+              </option>
             ))}
           </select>
         </label>
@@ -125,31 +135,45 @@ export function Catalogue() {
               </div>
             ) : (
               <div className="catalogue-grid">
-                {resource.data.items.map((record) => (
-                  <article className="reference-card" key={record.slug}>
-                    <div className="reference-meta">
-                      <span>
-                        {record.government_level === "central"
-                          ? t.central
-                          : t.state}
-                      </span>
-                      <span>{record.category}</span>
-                    </div>
-                    <h2>
-                      <Link href={`/catalogue/${record.slug}`}>
-                        {record.name}
+                {resource.data.items.map((record) => {
+                  const formatted = formatSchemeTitle(record.name);
+                  const preview = cleanSummaryPreview(
+                    record.summary,
+                    record.name,
+                  );
+                  return (
+                    <article className="reference-card" key={record.slug}>
+                      <div className="reference-meta">
+                        <span>
+                          {record.government_level === "central"
+                            ? t.central
+                            : t.state}
+                        </span>
+                        <span lang={locale}>{record.category}</span>
+                      </div>
+                      <div className="reference-title-group">
+                        <h2 lang={locale}>
+                          <Link href={`/catalogue/${record.slug}`}>
+                            {formatted.title}
+                          </Link>
+                        </h2>
+                        {formatted.umbrella && (
+                          <p className="reference-umbrella" lang={locale}>
+                            {t.underScheme}: {formatted.umbrella}
+                          </p>
+                        )}
+                      </div>
+                      <p lang={locale}>{preview}</p>
+                      <Link
+                        className="text-link"
+                        href={`/catalogue/${record.slug}`}
+                      >
+                        {t.read}
+                        <ArrowUpRight size={17} aria-hidden="true" />
                       </Link>
-                    </h2>
-                    <p lang="en">{record.summary}</p>
-                    <Link
-                      className="text-link"
-                      href={`/catalogue/${record.slug}`}
-                    >
-                      {t.read}
-                      <ArrowUpRight size={17} aria-hidden="true" />
-                    </Link>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
             <nav className="catalogue-pagination" aria-label="Pagination">

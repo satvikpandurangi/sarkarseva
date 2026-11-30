@@ -39,7 +39,7 @@ const en = {
   notice:
     "These are unverified records from a July 2025 dataset, not current official policy or an eligibility decision. Confirm requirements with the administering department before applying.",
   englishData:
-    "Original scheme records are in English. Navigation supports English, Hindi and Kannada.",
+    "Supports English, Hindi and Kannada. Records are translated from the July 2025 English dataset.",
   unverified: "Imported · unverified",
   benefits: "Benefits described in the record",
   eligibility: "Eligibility requirements",
@@ -79,6 +79,17 @@ const en = {
   browse: "Browse schemes",
   personal: "Find my schemes",
   questions: "Search by your needs",
+  underScheme: "Part of",
+  quickGlance: "At a glance",
+  keyBenefit: "What you get",
+  whoCanApply: "Who can apply",
+  howToApplyMode: "How to apply",
+  runBy: "Department",
+  documentsCount: "{count} documents listed",
+  applyOnline: "Online portal",
+  applyOffline: "In person at office",
+  applyBoth: "Online or at office",
+  officialTitle: "Full record title",
 } as const;
 type Copy = { [K in keyof typeof en]: string };
 const hi: Copy = {
@@ -121,7 +132,7 @@ const hi: Copy = {
   notice:
     "ये जुलाई 2025 के डेटासेट के असत्यापित रिकॉर्ड हैं, वर्तमान आधिकारिक नीति या पात्रता निर्णय नहीं। आवेदन से पहले संबंधित विभाग से पुष्टि करें।",
   englishData:
-    "मूल योजना रिकॉर्ड अंग्रेज़ी में हैं। नेविगेशन अंग्रेज़ी, हिन्दी और कन्नड़ में उपलब्ध है।",
+    "अंग्रेज़ी, हिन्दी और कन्नड़ तीनों भाषाओं में उपलब्ध। रिकॉर्ड जुलाई 2025 के अंग्रेज़ी डेटासेट से अनुवादित हैं।",
   unverified: "आयातित · असत्यापित",
   benefits: "रिकॉर्ड में बताए लाभ",
   eligibility: "पात्रता की शर्तें",
@@ -160,6 +171,17 @@ const hi: Copy = {
   browse: "योजनाएँ देखें",
   personal: "मेरे लिए योजनाएँ",
   questions: "ज़रूरत के अनुसार खोजें",
+  underScheme: "मुख्य योजना",
+  quickGlance: "संक्षिप्त जानकारी",
+  keyBenefit: "आपको क्या मिलता है",
+  whoCanApply: "कौन आवेदन कर सकता है",
+  howToApplyMode: "आवेदन का तरीका",
+  runBy: "विभाग",
+  documentsCount: "{count} दस्तावेज़ सूचीबद्ध",
+  applyOnline: "ऑनलाइन पोर्टल",
+  applyOffline: "कार्यालय में जाकर",
+  applyBoth: "ऑनलाइन या कार्यालय में",
+  officialTitle: "मूल रिकॉर्ड शीर्षक",
 };
 const kn: Copy = {
   ...en,
@@ -201,7 +223,7 @@ const kn: Copy = {
   notice:
     "ಇವು ಜುಲೈ 2025ರ ಡೇಟಾಸೆಟ್‌ನ ಪರಿಶೀಲಿಸದ ದಾಖಲೆಗಳು. ಪ್ರಸ್ತುತ ಅಧಿಕೃತ ನೀತಿ ಅಥವಾ ಅರ್ಹತೆಯ ನಿರ್ಧಾರವಲ್ಲ. ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಸಂಬಂಧಿತ ಇಲಾಖೆಯಿಂದ ದೃಢಪಡಿಸಿ.",
   englishData:
-    "ಮೂಲ ಯೋಜನೆ ದಾಖಲೆಗಳು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿವೆ. ನ್ಯಾವಿಗೇಶನ್ ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ ಲಭ್ಯವಿದೆ.",
+    "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಮತ್ತು ಕನ್ನಡದಲ್ಲಿ ಲಭ್ಯವಿದೆ. ದಾಖಲೆಗಳನ್ನು ಜುಲೈ 2025ರ ಇಂಗ್ಲಿಷ್ ಡೇಟಾಸೆಟ್‌ನಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ.",
   unverified: "ಆಮದು ಮಾಡಲಾಗಿದೆ · ಪರಿಶೀಲಿಸಿಲ್ಲ",
   benefits: "ದಾಖಲೆಯಲ್ಲಿನ ಪ್ರಯೋಜನಗಳು",
   eligibility: "ಅರ್ಹತೆಯ ಷರತ್ತುಗಳು",
@@ -241,5 +263,16 @@ const kn: Copy = {
   browse: "ಯೋಜನೆಗಳನ್ನು ನೋಡಿ",
   personal: "ನನಗೆ ಹೊಂದುವ ಯೋಜನೆಗಳು",
   questions: "ಅಗತ್ಯದ ಮೂಲಕ ಹುಡುಕಿ",
+  underScheme: "ಮುಖ್ಯ ಯೋಜನೆ",
+  quickGlance: "ಸಂಕ್ಷಿಪ್ತ ಮಾಹಿತಿ",
+  keyBenefit: "ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ",
+  whoCanApply: "ಯಾರು ಅರ್ಜಿ ಸಲ್ಲಿಸಬಹುದು",
+  howToApplyMode: "ಅರ್ಜಿ ವಿಧಾನ",
+  runBy: "ಇಲಾಖೆ",
+  documentsCount: "{count} ದಾಖಲೆಗಳು ಪಟ್ಟಿಯಾಗಿವೆ",
+  applyOnline: "ಆನ್‌ಲೈನ್ ಪೋರ್ಟಲ್",
+  applyOffline: "ಕಚೇರಿಯಲ್ಲಿ ನೇರವಾಗಿ",
+  applyBoth: "ಆನ್‌ಲೈನ್ ಅಥವಾ ಕಚೇರಿಯಲ್ಲಿ",
+  officialTitle: "ಮೂಲ ದಾಖಲೆ ಶೀರ್ಷಿಕೆ",
 };
 export const catalogueMessages: Record<Locale, Copy> = { en, hi, kn };

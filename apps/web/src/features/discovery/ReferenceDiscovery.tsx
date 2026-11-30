@@ -8,6 +8,10 @@ import { useI18n } from "@/i18n/client";
 import { useResource } from "@/lib/api/use-resource";
 import { catalogueApi } from "@/features/catalogue/api";
 import { catalogueMessages } from "@/features/catalogue/messages";
+import {
+  cleanSummaryPreview,
+  formatSchemeTitle,
+} from "@/features/catalogue/readability";
 import { CategoryChip } from "./CategoryChip";
 import { categories } from "./types";
 
@@ -32,7 +36,10 @@ export function ReferenceDiscovery() {
   if (q) query.set("q", q.slice(0, 200));
   if (level === "central" || level === "state") query.set("level", level);
   const serialized = query.toString();
-  const load = useCallback(() => catalogueApi.list(serialized), [serialized]);
+  const load = useCallback(
+    () => catalogueApi.list(serialized, locale),
+    [serialized, locale],
+  );
   const resource = useResource(load);
   const catalogueQuery = new URLSearchParams(serialized);
   catalogueQuery.delete("limit");
@@ -140,19 +147,33 @@ export function ReferenceDiscovery() {
             </p>
           ) : (
             <div className="scheme-grid">
-              {resource.data.items.map((record) => (
-                <article className="reference-card" key={record.slug}>
-                  <p className="small muted">{record.category}</p>
-                  <h3>{record.name}</h3>
-                  <p lang="en">{record.summary}</p>
-                  <Link
-                    className="text-link"
-                    href={`/catalogue/${record.slug}`}
-                  >
-                    {t.read}
-                  </Link>
-                </article>
-              ))}
+              {resource.data.items.map((record) => {
+                const formatted = formatSchemeTitle(record.name);
+                const preview = cleanSummaryPreview(
+                  record.summary,
+                  record.name,
+                );
+                return (
+                  <article className="reference-card" key={record.slug}>
+                    <p className="small muted" lang={locale}>
+                      {record.category}
+                    </p>
+                    <h3 lang={locale}>{formatted.title}</h3>
+                    {formatted.umbrella && (
+                      <p className="reference-umbrella" lang={locale}>
+                        {t.underScheme}: {formatted.umbrella}
+                      </p>
+                    )}
+                    <p lang={locale}>{preview}</p>
+                    <Link
+                      className="text-link"
+                      href={`/catalogue/${record.slug}`}
+                    >
+                      {t.read}
+                    </Link>
+                  </article>
+                );
+              })}
             </div>
           )}
           <Link

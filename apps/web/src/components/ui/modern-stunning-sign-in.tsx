@@ -15,7 +15,7 @@ import {
 import { Brand } from "@/components/Brand";
 import { useMessages } from "@/i18n/client";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useAuth } from "@/features/auth/AuthProvider";
+import { BackendAuthError, useAuth } from "@/features/auth/AuthProvider";
 
 export type AuthFormValues = {
   name?: string;
@@ -36,7 +36,7 @@ const MIN_PASSWORD_LENGTH = 8;
 function AuthCard({ mode, onSubmit }: AuthCardProps) {
   const m = useMessages();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signIn, signUp } = useAuth();
   const copy = m.auth;
   const isSignUp = mode === "sign-up";
   const [name, setName] = React.useState("");
@@ -88,7 +88,38 @@ function AuthCard({ mode, onSubmit }: AuthCardProps) {
 
       const supabase = getSupabaseBrowserClient();
       if (!supabase) {
-        setError(copy.errors.configuration);
+        try {
+          if (isSignUp) {
+            const { needsEmailConfirmation } = await signUp(
+              values.name ?? "",
+              values.email,
+              values.password,
+            );
+            setPassword("");
+            setConfirmPassword("");
+            if (needsEmailConfirmation) {
+              setNotice(copy.checkEmail);
+            } else {
+              router.push("/profile");
+              router.refresh();
+            }
+          } else {
+            await signIn(values.email, values.password);
+            setPassword("");
+            router.push("/profile");
+            router.refresh();
+          }
+        } catch (err) {
+          if (err instanceof BackendAuthError) {
+            setError(
+              err.code === "configuration"
+                ? copy.errors.configuration
+                : authErrorMessage(err.code),
+            );
+          } else {
+            setError(copy.errors.submitFailed);
+          }
+        }
         return;
       }
 

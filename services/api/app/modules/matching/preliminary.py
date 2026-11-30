@@ -6,6 +6,7 @@ rule until a human reviewer links it to an official source and publishes it.
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 from app.schemas.profile import ProfileField
@@ -70,6 +71,7 @@ MANDATORY_OCCUPATION = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def normalize_eligibility_text(text: str) -> EligibilityNormalization:
     """Propose only narrowly recognizable rules and retain everything else."""
 

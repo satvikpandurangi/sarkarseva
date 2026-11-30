@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { catalogueMessages } from "./messages";
+import { extractDocumentItems } from "./readability";
 import {
   checklistSchema,
   customChecklistSchema,
@@ -27,15 +28,7 @@ export function PreparationChecklist({
     customChecklistSchema,
   );
   const [error, setError] = useState(false);
-  const separated = text
-    .split(/\r?\n+|;|•/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  // Undelimited prose must not become one giant "document" checkbox.
-  const originalItems =
-    separated.length > 1
-      ? separated.filter((s) => s.length <= 240).slice(0, 40)
-      : [];
+  const originalItems = extractDocumentItems(text);
   const items = [...new Set([...originalItems, ...custom.value])];
   return (
     <section className="reference-card">
@@ -59,7 +52,7 @@ export function PreparationChecklist({
                   )
                 }
               />
-              <span lang="en">{doc}</span>
+              <span lang={locale}>{doc}</span>
             </label>
             {custom.value.includes(doc) && (
               <button
@@ -116,7 +109,7 @@ export function PreparationChecklist({
       )}
       <details>
         <summary>{t.fullDocuments}</summary>
-        <p lang="en" className="record-text">
+        <p lang={locale} className="record-text">
           {text || t.unavailable}
         </p>
       </details>

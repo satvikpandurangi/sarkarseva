@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Locale } from "@/i18n/config";
 import { ApiError } from "@/lib/api/client";
 import { fetchWithRecovery } from "@/lib/api/transport";
 
@@ -42,21 +43,40 @@ const answerSchema = z.object({
 });
 export type CatalogueRecord = z.infer<typeof detailSchema>;
 
-async function request<T>(
-  path: string,
+const GET_CACHE_TTL_MS = 60_000;
+const GET_CACHE_MAX_ENTRIES = 100;
+const responseCache = new Map<string, { value: unknown; expiresAt: number }>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function readCached<T>(key: string): T | undefined {
+  const entry = responseCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    responseCache.delete(key);
+    return undefined;
+  }
+  responseCache.delete(key);
+  responseCache.set(key, entry);
+  return entry.value as T;
+}
+
+function writeCached(key: string, value: unknown): void {
+  if (responseCache.size >= GET_CACHE_MAX_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey !== undefined) responseCache.delete(oldestKey);
+  }
+  responseCache.set(key, { value, expiresAt: Date.now() + GET_CACHE_TTL_MS });
+}
+
+async function fetchParsed<T>(
+  url: string,
   schema: z.ZodType<T>,
   body?: object,
 ): Promise<T> {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-  if (!base)
-    throw new ApiError(
-      "CONFIGURATION",
-      "The scheme service is not configured.",
-    );
   try {
-    const response = await fetchWithRecovery(fetch, `${base}/api/v1${path}`, {
+    const response = await fetchWithRecovery(fetch, url, {
       method: body ? "POST" : "GET",
-      cache: "no-store",
+      cache: body ? "no-store" : "default",
       headers: {
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
@@ -89,10 +109,52 @@ async function request<T>(
     );
   }
 }
+
+async function request<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body?: object,
+): Promise<T> {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+  if (!base)
+    throw new ApiError(
+      "CONFIGURATION",
+      "The scheme service is not configured.",
+    );
+  const url = `${base}/api/v1${path}`;
+  if (body) return fetchParsed(url, schema, body);
+
+  const cached = readCached<T>(url);
+  if (cached !== undefined) return cached;
+
+  const existing = inFlightRequests.get(url);
+  if (existing) return existing as Promise<T>;
+
+  const pending = fetchParsed(url, schema)
+    .then((data) => {
+      writeCached(url, data);
+      return data;
+    })
+    .finally(() => {
+      inFlightRequests.delete(url);
+    });
+  inFlightRequests.set(url, pending);
+  return pending;
+}
 export const catalogueApi = {
-  list: (query: string) =>
-    request(`/catalogue${query ? `?${query}` : ""}`, listingSchema),
-  detail: (slug: string) =>
-    request(`/catalogue/${encodeURIComponent(slug)}`, detailSchema),
-  ask: (question: string) => request("/assistant", answerSchema, { question }),
+  list: (query: string, lang: Locale = "en") => {
+    const params = new URLSearchParams(query);
+    if (lang !== "en") params.set("lang", lang);
+    const qs = params.toString();
+    return request(`/catalogue${qs ? `?${qs}` : ""}`, listingSchema);
+  },
+  detail: (slug: string, lang: Locale = "en") => {
+    const suffix = lang !== "en" ? `?lang=${encodeURIComponent(lang)}` : "";
+    return request(
+      `/catalogue/${encodeURIComponent(slug)}${suffix}`,
+      detailSchema,
+    );
+  },
+  ask: (question: string, lang: Locale = "en") =>
+    request("/assistant", answerSchema, { question, lang }),
 };

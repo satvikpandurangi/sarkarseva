@@ -142,10 +142,15 @@ def match_profile(
     terms = profile_terms(facts)
     if terms:
         preliminary = PreliminarySchemeRepository(session).list_candidates(search_terms=terms)
-        for preliminary_candidate in preliminary:
-            score = preliminary_relevance(preliminary_candidate, facts)
-            if score <= 0:
-                continue
+        scored_preliminary = [
+            (score, preliminary_candidate)
+            for preliminary_candidate in preliminary
+            if (score := preliminary_relevance(preliminary_candidate, facts)) > 0
+        ]
+        scored_preliminary.sort(
+            key=lambda item: (-item[0], str(item[1].scheme_id)),
+        )
+        for score, preliminary_candidate in scored_preliminary[:limit]:
             normalization = normalize_eligibility_text(preliminary_candidate.eligibility_text)
             missing: set[str] = {
                 rule.field
