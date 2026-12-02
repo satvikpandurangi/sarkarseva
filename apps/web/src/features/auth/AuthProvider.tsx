@@ -57,10 +57,24 @@ type AuthContextValue = {
 };
 
 const BACKEND_TOKEN_KEY = "sarkarseva_auth_token";
+const DEFAULT_CITIZEN_AUTH_URL =
+  "https://alsqodvrsefjlinstzth.supabase.co/functions/v1/citizen-auth";
 
-function backendBaseUrl(): string {
+function isLocalUrl(url: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url);
+}
+
+function authApiBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_API_MODE === "mock") return "";
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+  const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
+    /\/$/,
+    "",
+  );
+  if (!apiBase) return "";
+  if (isLocalUrl(apiBase)) return `${apiBase}/api/v1/auth`;
+  return (
+    process.env.NEXT_PUBLIC_CITIZEN_AUTH_URL ?? DEFAULT_CITIZEN_AUTH_URL
+  ).replace(/\/$/, "");
 }
 
 function toFrontendUser(account: BackendAccountUser): User {
@@ -99,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => {
     if (isSupabaseConfigured()) return true;
-    return Boolean(backendBaseUrl() && readStoredToken());
+    return Boolean(authApiBaseUrl() && readStoredToken());
   });
 
   useEffect(() => {
@@ -126,12 +140,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    const base = backendBaseUrl();
+    const base = authApiBaseUrl();
     const token = readStoredToken();
     if (!base || !token) return;
 
     let active = true;
-    void fetch(`${base}/api/v1/auth/me`, {
+    void fetch(`${base}/me`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       cache: "no-store",
     })
@@ -174,10 +188,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const base = backendBaseUrl();
+    const base = authApiBaseUrl();
     if (!base) throw new BackendAuthError("configuration");
 
-    const response = await fetch(`${base}/api/v1/auth/signin`, {
+    const response = await fetch(`${base}/signin`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -225,10 +239,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { needsEmailConfirmation: !data.session };
       }
 
-      const base = backendBaseUrl();
+      const base = authApiBaseUrl();
       if (!base) throw new BackendAuthError("configuration");
 
-      const response = await fetch(`${base}/api/v1/auth/signup`, {
+      const response = await fetch(`${base}/signup`, {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -262,10 +276,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const base = backendBaseUrl();
+    const base = authApiBaseUrl();
     const token = readStoredToken();
     if (base && token) {
-      await fetch(`${base}/api/v1/auth/signout`, {
+      await fetch(`${base}/signout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
@@ -291,10 +305,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const base = backendBaseUrl();
+    const base = authApiBaseUrl();
     const token = readStoredToken();
     if (!base || !token) throw new Error("Sign in required");
-    const response = await fetch(`${base}/api/v1/auth/profile`, {
+    const response = await fetch(`${base}/profile`, {
       method: "PUT",
       headers: {
         Accept: "application/json",
@@ -320,10 +334,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const base = backendBaseUrl();
+    const base = authApiBaseUrl();
     const token = readStoredToken();
     if (!base || !token) throw new Error("Sign in required");
-    const response = await fetch(`${base}/api/v1/auth/profile`, {
+    const response = await fetch(`${base}/profile`, {
       method: "DELETE",
       headers: {
         Accept: "application/json",
