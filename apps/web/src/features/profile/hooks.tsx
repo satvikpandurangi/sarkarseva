@@ -47,6 +47,7 @@ function useProfileState() {
   const [text, setText] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [hydrating, setHydrating] = useState(false);
   const [session, setSession] = useState<ProfileSession | null>(null);
   const revision = useRef(0);
   const hydratedUserId = useRef<string | null>(null);
@@ -81,14 +82,19 @@ function useProfileState() {
           setConfirmedFacts(null);
         }
         hydratedUserId.current = null;
+        setHydrating(false);
         return;
       }
 
-      if (hydratedUserId.current === userId) return;
-      hydratedUserId.current = userId;
+      if (hydratedUserId.current === userId) {
+        setHydrating(false);
+        return;
+      }
 
       const parsed = profileSchema.safeParse(JSON.parse(storedFacts));
       if (!parsed.success) {
+        hydratedUserId.current = userId;
+        setHydrating(false);
         if (confirmedFactsRef.current) {
           await saveProfileFacts(confirmedFactsRef.current);
         }
@@ -96,6 +102,7 @@ function useProfileState() {
       }
 
       const facts = parsed.data;
+      setHydrating(true);
       setDraft({
         facts,
         origins: Object.fromEntries(
@@ -115,10 +122,16 @@ function useProfileState() {
         active = { ...active, facts: response.facts };
       }
       if (cancelled) return;
+      hydratedUserId.current = userId;
       setSession(active);
       setConfirmed(true);
+      setConfirmedFacts(facts);
+      setHydrating(false);
     })().catch(() => {
-      if (!cancelled) setConfirmed(false);
+      if (!cancelled) {
+        setConfirmed(false);
+        setHydrating(false);
+      }
     });
 
     return () => {
@@ -259,6 +272,7 @@ function useProfileState() {
     reviewing,
     setReviewing,
     confirmed,
+    hydrating: authLoading || hydrating,
     session,
     extract,
     edit,

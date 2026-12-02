@@ -12,6 +12,7 @@ import {
 import { useResource } from "@/lib/api/use-resource";
 import { useProfile } from "@/features/profile/hooks";
 import { ModeNotice } from "@/features/profile/ProfileComposer";
+import { ProfileConfirmation } from "@/features/profile/ProfileConfirmation";
 import { fields } from "@/features/profile/types";
 import { factLabel } from "@/features/profile/model";
 import { useMessages } from "@/i18n/client";
@@ -29,6 +30,9 @@ export function Recommendations({ embedded = false }: { embedded?: boolean }) {
   const matching = useMatching();
   const { rematch } = matching;
   const sessionId = p.confirmed ? p.session?.session_id : null;
+  const hasDraft = (Object.values(p.draft.facts) as unknown[]).some(
+    (v) => v !== null && (!Array.isArray(v) || v.length > 0),
+  );
   const load = useCallback(
     () =>
       sessionId ? rematch(sessionId, p.draft.facts) : Promise.resolve(null),
@@ -57,13 +61,22 @@ export function Recommendations({ embedded = false }: { embedded?: boolean }) {
           </section>
         </>
       )}
-      {!sessionId ? (
-        <EmptyState title={t.startTitle}>
-          <p>{t.startText}</p>
-          <Link className="button primary" href="/discover">
-            {t.createProfile}
-          </Link>
-        </EmptyState>
+      {p.hydrating ? (
+        <div className="stack">
+          <Skeleton />
+          <Skeleton />
+        </div>
+      ) : !sessionId ? (
+        hasDraft ? (
+          <ProfileConfirmation onClear={() => matching.reset()} />
+        ) : (
+          <EmptyState title={t.startTitle}>
+            <p>{t.startText}</p>
+            <Link className="button primary" href="/discover">
+              {t.createProfile}
+            </Link>
+          </EmptyState>
+        )
       ) : (
         <div
           className={cn(
