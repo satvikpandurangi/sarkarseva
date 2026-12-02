@@ -52,6 +52,9 @@ class SchemeMatchResult(ContractModel):
     benefit_text: str | None = None
     documents_text: str | None = None
     application_text: str | None = None
+    slug: str | None = None
+    scheme_url: str | None = None
+    portal_urls: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def enforce_verification_boundary(self) -> "SchemeMatchResult":

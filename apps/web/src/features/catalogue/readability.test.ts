@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSchemePageUrl,
   cleanSummaryPreview,
   extractDocumentItems,
+  extractPortalLinks,
   extractQuickFacts,
   formatSchemeTitle,
   parseApplicationSteps,
@@ -124,5 +126,22 @@ describe("scheme readability helpers", () => {
     expect(translateCategoryLabel("Education & Learning", "kn")).toBe(
       "ಶಿಕ್ಷಣ ಮತ್ತು ಕಲಿಕೆ",
     );
+  });
+
+  it("builds direct scheme links and extracts official portal URLs without Kaggle", () => {
+    expect(buildSchemePageUrl("ahstc-dc")).toBe(
+      "https://www.myscheme.gov.in/schemes/ahstc-dc",
+    );
+    expect(
+      extractPortalLinks([
+        "Apply at Https://Scholarships.Gov.In/home, or http://portal.aicte-india.org/apply). Skip https://www.kaggle.com/datasets/jainamgada45/indian-government-schemes and https://www.myscheme.gov.in/schemes/ahstc-dc.",
+      ]),
+    ).toEqual([
+      { url: "https://scholarships.gov.in/home", host: "scholarships.gov.in" },
+      {
+        url: "http://portal.aicte-india.org/apply",
+        host: "portal.aicte-india.org",
+      },
+    ]);
   });
 });

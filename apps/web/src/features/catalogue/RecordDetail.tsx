@@ -10,6 +10,8 @@ import { catalogueMessages } from "./messages";
 import { useBookmarks } from "./storage";
 import { PreparationChecklist } from "./PreparationChecklist";
 import {
+  buildSchemePageUrl,
+  extractPortalLinks,
   extractQuickFacts,
   formatSchemeTitle,
   parseApplicationSteps,
@@ -65,6 +67,21 @@ export function RecordDetail({ slug }: { slug: string }) {
   const formattedTitle = record ? formatSchemeTitle(record.name) : null;
   const quickFacts = record ? extractQuickFacts(record) : null;
   const application = record ? parseApplicationSteps(record.application) : null;
+  const schemeUrl = record
+    ? buildSchemePageUrl(record.slug, record.scheme_url)
+    : null;
+  const portalLinks = record
+    ? extractPortalLinks(
+        [
+          record.application,
+          record.summary,
+          record.benefits,
+          record.eligibility,
+          record.documents,
+        ],
+        record.portal_urls,
+      )
+    : [];
 
   const applyLabel =
     quickFacts?.applyMode === "online"
@@ -109,18 +126,43 @@ export function RecordDetail({ slug }: { slug: string }) {
                   {t.officialTitle}: {formattedTitle.original}
                 </p>
               )}
-            <button
-              className="button secondary"
-              aria-pressed={saved}
-              onClick={() => {
-                const next = saved
-                  ? bookmarks.value.filter((item) => item.slug !== slug)
-                  : [...bookmarks.value, { slug, name: formattedTitle.title }];
-                setStorageError(!bookmarks.save(next));
-              }}
-            >
-              {saved ? t.saved : t.save}
-            </button>
+            <div className="record-actions">
+              <button
+                className="button secondary"
+                aria-pressed={saved}
+                onClick={() => {
+                  const next = saved
+                    ? bookmarks.value.filter((item) => item.slug !== slug)
+                    : [
+                        ...bookmarks.value,
+                        { slug, name: formattedTitle.title },
+                      ];
+                  setStorageError(!bookmarks.save(next));
+                }}
+              >
+                {saved ? t.saved : t.save}
+              </button>
+              {schemeUrl && (
+                <a
+                  className="button primary"
+                  href={schemeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.viewSchemeLink} ↗
+                </a>
+              )}
+              {portalLinks[0] && (
+                <a
+                  className="button secondary"
+                  href={portalLinks[0].url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t.applyOnPortal} ({portalLinks[0].host}) ↗
+                </a>
+              )}
+            </div>
             {storageError && (
               <p role="alert">
                 {t.retry} · {t.bookmarksNote}
@@ -229,24 +271,38 @@ export function RecordDetail({ slug }: { slug: string }) {
               <PreparationChecklist slug={slug} text={record.documents} />
               <section className="reference-card">
                 <h2>{t.source}</h2>
-                <p className="small muted">{t.notice}</p>
-                <a
-                  className="text-link"
-                  href="https://www.kaggle.com/datasets/jainamgada45/indian-government-schemes"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Indian Government Schemes ↗
-                </a>
+                <div className="record-link-list">
+                  {schemeUrl && (
+                    <a
+                      className="text-link"
+                      href={schemeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.viewSchemeLink} ↗
+                    </a>
+                  )}
+                  {portalLinks.map((portal) => (
+                    <a
+                      key={portal.url}
+                      className="text-link"
+                      href={portal.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.officialPortal}: {portal.host} ↗
+                    </a>
+                  ))}
+                  <a
+                    className="text-link"
+                    href="https://www.myscheme.gov.in/search"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t.officialDirectory} ↗
+                  </a>
+                </div>
                 <p className="small muted">{t.directoryNote}</p>
-                <a
-                  className="text-link"
-                  href="https://www.myscheme.gov.in/search"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t.officialDirectory} ↗
-                </a>
               </section>
             </aside>
           </div>

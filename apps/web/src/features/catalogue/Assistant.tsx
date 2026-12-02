@@ -6,7 +6,12 @@ import { useI18n } from "@/i18n/client";
 import { errorMessage } from "@/lib/api/client";
 import { catalogueApi } from "./api";
 import { catalogueMessages } from "./messages";
-import { cleanSummaryPreview, formatSchemeTitle } from "./readability";
+import {
+  buildSchemePageUrl,
+  cleanSummaryPreview,
+  extractPortalLinks,
+  formatSchemeTitle,
+} from "./readability";
 
 export function Assistant() {
   const { locale, messages } = useI18n();
@@ -77,6 +82,14 @@ export function Assistant() {
                 source.name,
                 320,
               );
+              const schemeUrl = buildSchemePageUrl(
+                source.slug,
+                source.scheme_url,
+              );
+              const portalLinks = extractPortalLinks(
+                [source.excerpt],
+                source.portal_urls,
+              );
               return (
                 <article className="reference-card" key={source.slug}>
                   <h3 lang={locale}>{formatted.title}</h3>
@@ -86,12 +99,32 @@ export function Assistant() {
                     </p>
                   )}
                   <blockquote lang={locale}>{excerpt}</blockquote>
-                  <Link
-                    className="text-link"
-                    href={`/catalogue/${source.slug}`}
-                  >
-                    {t.sourceRecord} →
-                  </Link>
+                  <div className="reference-actions">
+                    <Link
+                      className="text-link"
+                      href={`/catalogue/${source.slug}`}
+                    >
+                      {t.sourceRecord} →
+                    </Link>
+                    <a
+                      className="text-link"
+                      href={schemeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t.viewSchemeLink} ↗
+                    </a>
+                    {portalLinks[0] && (
+                      <a
+                        className="text-link"
+                        href={portalLinks[0].url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {portalLinks[0].host} ↗
+                      </a>
+                    )}
+                  </div>
                 </article>
               );
             })}

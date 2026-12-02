@@ -12,6 +12,7 @@ from sqlalchemy import Engine, Select, and_, case, false, func, literal, or_, se
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.scheme_links import extract_portal_urls, scheme_page_url
 from app.db.enums import ReviewStatus
 from app.db.kaggle_import import CSV_SHA256, DATASET_URL
 from app.db.models import Scheme, SchemeVersion
@@ -124,6 +125,8 @@ class _CatalogueEntry:
     application: str
     documents: str
     dataset_url: str
+    scheme_url: str
+    portal_urls: tuple[str, ...]
     raw_categories: frozenset[str]
 
     def to_summary(self) -> dict[str, Any]:
@@ -134,6 +137,8 @@ class _CatalogueEntry:
             "government_level": self.government_level,
             "summary": self.summary_short,
             "verification_status": "unverified",
+            "scheme_url": self.scheme_url,
+            "portal_urls": list(self.portal_urls),
         }
 
     def to_detail(self) -> dict[str, Any]:
@@ -258,6 +263,16 @@ def _build_snapshot(session: Session, fingerprint: tuple[int, Any, Any]) -> _Cat
             application=str(raw.get("raw_application_text", "")),
             documents=str(raw.get("raw_documents_text", "")),
             dataset_url=str(raw.get("source_dataset", "")),
+            scheme_url=scheme_page_url(scheme.slug, raw),
+            portal_urls=tuple(
+                extract_portal_urls(
+                    str(raw.get("raw_application_text", "")),
+                    version.summary,
+                    version.benefit_text,
+                    str(raw.get("raw_eligibility_text", "")),
+                    str(raw.get("raw_documents_text", "")),
+                )
+            ),
             raw_categories=labels,
         )
         entries.append(entry)
@@ -371,6 +386,7 @@ def draft_query() -> Select[Scheme, SchemeVersion]:
 
 
 def summary(scheme: Scheme, version: SchemeVersion) -> dict[str, Any]:
+    raw: dict[str, Any] = version.eligibility_json
     return {
         "slug": scheme.slug,
         "name": scheme.name,
@@ -378,6 +394,14 @@ def summary(scheme: Scheme, version: SchemeVersion) -> dict[str, Any]:
         "government_level": scheme.government_level.value,
         "summary": version.summary[:400],
         "verification_status": "unverified",
+        "scheme_url": scheme_page_url(scheme.slug, raw),
+        "portal_urls": extract_portal_urls(
+            str(raw.get("raw_application_text", "")),
+            version.summary,
+            version.benefit_text,
+            str(raw.get("raw_eligibility_text", "")),
+            str(raw.get("raw_documents_text", "")),
+        ),
     }
 
 
@@ -587,6 +611,8 @@ def _retrieve_sources_from_snapshot(
             "name": snapshot.entries[idx].name,
             "excerpt": relevant_excerpt(snapshot.entries[idx].summary_full, question),
             "verification_status": "unverified",
+            "scheme_url": snapshot.entries[idx].scheme_url,
+            "portal_urls": list(snapshot.entries[idx].portal_urls),
         }
         for _, idx in scored[:5]
     ]
@@ -620,6 +646,14 @@ def retrieve_answer(session: Session, question: str) -> dict[str, Any]:
                 "name": s.name,
                 "excerpt": relevant_excerpt(v.summary, question),
                 "verification_status": "unverified",
+                "scheme_url": scheme_page_url(s.slug, v.eligibility_json),
+                "portal_urls": extract_portal_urls(
+                    str(v.eligibility_json.get("raw_application_text", "")),
+                    v.summary,
+                    v.benefit_text,
+                    str(v.eligibility_json.get("raw_eligibility_text", "")),
+                    str(v.eligibility_json.get("raw_documents_text", "")),
+                ),
             }
             for s, v in rows
         ]

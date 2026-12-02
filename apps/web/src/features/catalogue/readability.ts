@@ -475,3 +475,95 @@ export function extractQuickFacts(record: CatalogueRecord): QuickFacts {
     documentCount: extractDocumentItems(record.documents).length,
   };
 }
+
+export type PortalLink = {
+  url: string;
+  host: string;
+};
+
+const PORTAL_URL_RE = /https?:\/\/[^\s<>\"'\]\[`]+/gi;
+const BLOCKED_PORTAL_HOSTS = new Set([
+  "kaggle.com",
+  "www.kaggle.com",
+  "localhost",
+  "127.0.0.1",
+  "0.0.0.0",
+  "example.com",
+  "example.net",
+  "example.org",
+]);
+
+/** Return the direct myScheme page URL for a scheme slug. */
+export function buildSchemePageUrl(
+  slug: string,
+  apiSchemeUrl?: string | null,
+): string {
+  if (apiSchemeUrl && /^https?:\/\//i.test(apiSchemeUrl)) {
+    return apiSchemeUrl;
+  }
+  return `https://www.myscheme.gov.in/schemes/${encodeURIComponent(slug.trim())}`;
+}
+
+function cleanPortalCandidate(rawMatch: string): PortalLink | null {
+  let candidate = rawMatch.trim().replace(/[.,;:!?"'`_]+$/, "");
+  while (
+    candidate.endsWith(")") &&
+    candidate.split(")").length > candidate.split("(").length
+  ) {
+    candidate = candidate.slice(0, -1).replace(/[.,;:!?"'`_]+$/, "");
+  }
+  if (!/^https?:\/\//i.test(candidate)) return null;
+  candidate = candidate
+    .replace(/^https:\/\//i, "https://")
+    .replace(/^http:\/\//i, "http://");
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    if (!host || !host.includes(".") || BLOCKED_PORTAL_HOSTS.has(host)) {
+      return null;
+    }
+    if (
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
+      host.endsWith(".example") ||
+      host.endsWith(".invalid") ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".test")
+    ) {
+      return null;
+    }
+    const cleanPath = parsed.pathname.replace(/\/$/, "");
+    if (
+      (host === "myscheme.gov.in" || host === "www.myscheme.gov.in") &&
+      (cleanPath === "/search" || cleanPath.startsWith("/schemes/"))
+    ) {
+      return null;
+    }
+    return { url: parsed.toString(), host: host.replace(/^www\./, "") };
+  } catch {
+    return null;
+  }
+}
+
+/** Extract clean official application portal links from scheme text or API metadata. */
+export function extractPortalLinks(
+  texts: Array<string | null | undefined>,
+  apiPortalUrls?: string[],
+): PortalLink[] {
+  const seen = new Set<string>();
+  const links: PortalLink[] = [];
+  const push = (raw: string) => {
+    const link = cleanPortalCandidate(raw);
+    if (!link) return;
+    const key = link.url.toLowerCase().replace(/\/$/, "");
+    if (seen.has(key)) return;
+    seen.add(key);
+    links.push(link);
+  };
+
+  for (const url of apiPortalUrls ?? []) push(url);
+  for (const text of texts) {
+    if (!text) continue;
+    for (const match of text.match(PORTAL_URL_RE) ?? []) push(match);
+  }
+  return links;
+}

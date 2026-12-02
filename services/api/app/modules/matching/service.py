@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.scheme_links import extract_portal_urls, scheme_page_url
 from app.db.enums import FactOrigin, Verdict
 from app.db.models import ProfileFact
 from app.modules.explanations.service import explain
@@ -180,6 +181,15 @@ def match_profile(
                     benefit_text=preliminary_candidate.benefit_text or None,
                     documents_text=preliminary_candidate.documents_text or None,
                     application_text=preliminary_candidate.application_text or None,
+                    slug=preliminary_candidate.slug,
+                    scheme_url=scheme_page_url(preliminary_candidate.slug),
+                    portal_urls=extract_portal_urls(
+                        preliminary_candidate.application_text,
+                        preliminary_candidate.summary,
+                        preliminary_candidate.benefit_text,
+                        preliminary_candidate.eligibility_text,
+                        preliminary_candidate.documents_text,
+                    ),
                 )
             )
     # Keep uncertain verdicts visible; relevance never changes an eligibility decision.

@@ -295,3 +295,18 @@ def test_catalogue_cache_sets_headers_and_invalidates_on_db_change() -> None:
         assert refreshed.json()["total"] == 2
         assert client.get("/ready").json()["catalogue_records"] == 2
     engine.dispose()
+
+
+def test_scheme_links_extract_portals_and_exclude_kaggle() -> None:
+    from app.core.scheme_links import extract_portal_urls, scheme_page_url
+
+    assert scheme_page_url("pm-kisan") == "https://www.myscheme.gov.in/schemes/pm-kisan"
+    urls = extract_portal_urls(
+        "Visit Https://Scholarships.Gov.In/home, or http://portal.aicte-india.org/apply). "
+        "Also skip https://www.kaggle.com/datasets/jainamgada45/indian-government-schemes "
+        "and https://www.myscheme.gov.in/schemes/pm-kisan and https://www.myscheme.gov.in/search."
+    )
+    assert urls == [
+        "https://Scholarships.Gov.In/home",
+        "http://portal.aicte-india.org/apply",
+    ]

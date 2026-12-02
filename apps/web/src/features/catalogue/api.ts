@@ -10,6 +10,8 @@ const summarySchema = z.object({
   government_level: z.enum(["central", "state"]),
   summary: z.string(),
   verification_status: z.literal("unverified"),
+  scheme_url: z.string().url().optional(),
+  portal_urls: z.array(z.string().url()).optional(),
 });
 const listingSchema = z.object({
   items: z.array(summarySchema),
@@ -38,6 +40,8 @@ const answerSchema = z.object({
       name: z.string(),
       excerpt: z.string(),
       verification_status: z.literal("unverified"),
+      scheme_url: z.string().url().optional(),
+      portal_urls: z.array(z.string().url()).optional(),
     }),
   ),
 });
