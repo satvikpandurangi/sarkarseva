@@ -408,6 +408,31 @@ footer .seva-wordmark small {
 .record-page .page-heading button {
   margin-top: 20px;
 }
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.record-actions button {
+  margin-top: 0 !important;
+}
+.record-link-list {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.reference-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: auto;
+}
+.catalogue-grid .reference-actions .text-link {
+  margin-top: 0;
+}
 .quick-glance {
   margin-bottom: 24px;
   background: #fffcf8;

@@ -14,9 +14,9 @@ const en = {
     "Catalogue searches and questions are sent to our API to retrieve dataset records. They are not sent to a language model by the search feature. Hosting providers may retain request logs, including search URLs; do not enter personal identifiers.",
   privacyStorage:
     "Reference bookmarks and document checklist selections are saved in this browser's local storage. Remove bookmarks on the Saved page, uncheck checklist items, or clear this site's browser data to delete them. Clearing profile details does not clear these separate lists.",
-  officialDirectory: "Check the government scheme directory",
+  officialDirectory: "Search all schemes on myScheme",
   directoryNote:
-    "Search the scheme name on myScheme and confirm current requirements before applying.",
+    "Confirm current requirements and application status on the official scheme page or application portal before applying.",
   title: "Find support for your next step.",
   eyebrow: "The scheme catalogue",
   lead: "Search government scheme records by name, benefit or need. No account needed.",
@@ -59,7 +59,10 @@ const en = {
     "Stored in this browser. Clearing browser data removes these bookmarks.",
   noBookmarks: "No reference records saved yet.",
   remove: "Remove",
-  source: "Dataset source",
+  source: "Official scheme & portal links",
+  viewSchemeLink: "Open scheme page",
+  officialPortal: "Official portal",
+  applyOnPortal: "Apply on portal",
   assistantTitle: "Find answers in the records.",
   assistantLead:
     "Describe what you need. We retrieve relevant passages from the dataset; no generated policy or AI account is needed.",
@@ -109,9 +112,9 @@ const hi: Copy = {
     "खोज और प्रश्न हमारे API को भेजे जाते हैं, भाषा मॉडल को नहीं। होस्टिंग सेवा खोज URL सहित लॉग रख सकती है; व्यक्तिगत पहचान जानकारी न भरें।",
   privacyStorage:
     "बुकमार्क और दस्तावेज़ सूची इसी ब्राउज़र में रहते हैं। इन्हें हटाने के लिए सहेजे रिकॉर्ड हटाएँ, निशान हटाएँ या साइट का ब्राउज़र डेटा साफ करें। प्रोफ़ाइल हटाने से ये सूचियाँ नहीं मिटतीं।",
-  officialDirectory: "सरकारी योजना निर्देशिका में जाँचें",
+  officialDirectory: "myScheme पर सभी योजनाएँ खोजें",
   directoryNote:
-    "myScheme पर योजना का नाम खोजें और आवेदन से पहले वर्तमान शर्तों की पुष्टि करें।",
+    "आवेदन से पहले आधिकारिक योजना पृष्ठ या आवेदन पोर्टल पर वर्तमान शर्तों की पुष्टि करें।",
   lead: "नाम, लाभ या ज़रूरत से सरकारी योजनाएँ खोजें। खाते की ज़रूरत नहीं।",
   searchLabel: "योजनाएँ खोजें",
   search: "खोजें",
@@ -152,7 +155,10 @@ const hi: Copy = {
     "इसी ब्राउज़र में सहेजे जाते हैं। ब्राउज़र डेटा मिटाने पर ये हट जाएँगे।",
   noBookmarks: "अभी कोई संदर्भ रिकॉर्ड नहीं सहेजा।",
   remove: "हटाएँ",
-  source: "डेटासेट स्रोत",
+  source: "आधिकारिक योजना और पोर्टल लिंक",
+  viewSchemeLink: "योजना पृष्ठ खोलें",
+  officialPortal: "आधिकारिक पोर्टल",
+  applyOnPortal: "पोर्टल पर आवेदन करें",
   assistantTitle: "रिकॉर्ड से उत्तर खोजें।",
   assistantLead:
     "अपनी ज़रूरत बताएँ। डेटासेट से संबंधित अंश दिखाए जाते हैं; नीति के नए दावे नहीं बनाए जाते।",
@@ -200,9 +206,9 @@ const kn: Copy = {
     "ಹುಡುಕಾಟ ಮತ್ತು ಪ್ರಶ್ನೆಗಳನ್ನು ನಮ್ಮ API ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, ಭಾಷಾ ಮಾದರಿಗೆ ಅಲ್ಲ. ಹೋಸ್ಟಿಂಗ್ ಸೇವೆ ಹುಡುಕಾಟ URL ಸೇರಿದಂತೆ ಲಾಗ್ ಉಳಿಸಬಹುದು; ವೈಯಕ್ತಿಕ ಗುರುತು ಮಾಹಿತಿ ನಮೂದಿಸಬೇಡಿ.",
   privacyStorage:
     "ಬುಕ್‌ಮಾರ್ಕ್ ಮತ್ತು ದಾಖಲೆಪಟ್ಟಿ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತವೆ. ಉಳಿಸಿದ ದಾಖಲೆ ತೆಗೆದುಹಾಕಿ, ಗುರುತು ತೆರವುಗೊಳಿಸಿ ಅಥವಾ ಸೈಟ್‌ನ ಬ್ರೌಸರ್ ಡೇಟಾ ಅಳಿಸಿ. ಪ್ರೊಫೈಲ್ ಅಳಿಸುವುದರಿಂದ ಈ ಪಟ್ಟಿಗಳು ಅಳಿಯುವುದಿಲ್ಲ.",
-  officialDirectory: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ನಿರ್ದೇಶಿಕೆಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ",
+  officialDirectory: "myScheme ನಲ್ಲಿ ಎಲ್ಲಾ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ",
   directoryNote:
-    "myScheme ನಲ್ಲಿ ಯೋಜನೆಯ ಹೆಸರು ಹುಡುಕಿ ಮತ್ತು ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಪ್ರಸ್ತುತ ಅಗತ್ಯಗಳನ್ನು ದೃಢಪಡಿಸಿ.",
+    "ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಯೋಜನೆ ಪುಟ ಅಥವಾ ಅರ್ಜಿ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಪ್ರಸ್ತುತ ಅಗತ್ಯಗಳನ್ನು ದೃಢಪಡಿಸಿ.",
   lead: "ಹೆಸರು, ಪ್ರಯೋಜನ ಅಥವಾ ಅಗತ್ಯದ ಮೂಲಕ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ. ಖಾತೆ ಅಗತ್ಯವಿಲ್ಲ.",
   searchLabel: "ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ",
   search: "ಹುಡುಕಿ",
@@ -243,7 +249,10 @@ const kn: Copy = {
     "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತವೆ. ಬ್ರೌಸರ್ ಡೇಟಾ ತೆರವು ಮಾಡಿದರೆ ಇವು ಅಳಿಯುತ್ತವೆ.",
   noBookmarks: "ಇನ್ನೂ ಯಾವುದೇ ಉಲ್ಲೇಖ ದಾಖಲೆ ಉಳಿಸಿಲ್ಲ.",
   remove: "ತೆಗೆದುಹಾಕಿ",
-  source: "ಡೇಟಾಸೆಟ್ ಮೂಲ",
+  source: "ಅಧಿಕೃತ ಯೋಜನೆ ಮತ್ತು ಪೋರ್ಟಲ್ ಲಿಂಕ್‌ಗಳು",
+  viewSchemeLink: "ಯೋಜನೆ ಪುಟ ತೆರೆಯಿರಿ",
+  officialPortal: "ಅಧಿಕೃತ ಪೋರ್ಟಲ್",
+  applyOnPortal: "ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ",
   assistantTitle: "ದಾಖಲೆಗಳಲ್ಲಿ ಉತ್ತರ ಹುಡುಕಿ.",
   assistantLead:
     "ನಿಮ್ಮ ಅಗತ್ಯ ತಿಳಿಸಿ. ಡೇಟಾಸೆಟ್‌ನ ಸಂಬಂಧಿತ ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತೇವೆ; ಹೊಸ ನೀತಿ ಹೇಳಿಕೆಗಳನ್ನು ರಚಿಸುವುದಿಲ್ಲ.",

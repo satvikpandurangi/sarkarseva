@@ -139,6 +139,9 @@ export const matchSchema = z.object({
   benefit_text: z.string().nullable().default(null),
   documents_text: z.string().nullable().default(null),
   application_text: z.string().nullable().default(null),
+  slug: z.string().optional(),
+  scheme_url: z.string().url().optional(),
+  portal_urls: z.array(z.string().url()).default([]),
 });
 export const matchesSchema = z.object({
   run_id: uuid,

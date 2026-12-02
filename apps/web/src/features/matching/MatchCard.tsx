@@ -10,10 +10,18 @@ import { labelFor } from "@/lib/format";
 import { useDisplayDate, useMessages } from "@/i18n/client";
 import { format } from "@/i18n/config";
 import { conciseSchemeText } from "@/lib/concise-text";
+import { useI18n } from "@/i18n/client";
+import { catalogueMessages } from "@/features/catalogue/messages";
+import {
+  buildSchemePageUrl,
+  extractPortalLinks,
+} from "@/features/catalogue/readability";
 import { EligibilityBadge } from "./EligibilityBadge";
 import { RuleChecklist } from "./RuleChecklist";
 export function MatchCard({ match }: { match: SchemeMatch }) {
   const m = useMessages();
+  const { locale } = useI18n();
+  const ct = catalogueMessages[locale];
   const date = useDisplayDate();
   const load = useCallback(
     () =>
@@ -25,6 +33,12 @@ export function MatchCard({ match }: { match: SchemeMatch }) {
   const d = useResource(load);
   const current =
     d.data?.scheme_version_id === match.scheme_version_id ? d.data : null;
+  const schemeUrl =
+    match.scheme_url ?? (match.slug ? buildSchemePageUrl(match.slug) : null);
+  const portalLinks = extractPortalLinks(
+    [match.application_text, match.benefit_text, match.documents_text],
+    match.portal_urls,
+  );
   return (
     <article className="panel match-card">
       <div className="row">
@@ -116,12 +130,41 @@ export function MatchCard({ match }: { match: SchemeMatch }) {
               )
             : m.match.readEvery}
         </span>
-        {match.verification_status === "verified" && (
-          <Link className="button quiet" href={`/schemes/${match.scheme_id}`}>
-            {m.match.explore}
-            <ArrowUpRight size={16} />
-          </Link>
-        )}
+        <div className="reference-actions">
+          {match.verification_status === "verified" ? (
+            <Link className="button quiet" href={`/schemes/${match.scheme_id}`}>
+              {m.match.explore}
+              <ArrowUpRight size={16} />
+            </Link>
+          ) : (
+            match.slug && (
+              <Link className="text-link" href={`/catalogue/${match.slug}`}>
+                {ct.read}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )
+          )}
+          {schemeUrl && (
+            <a
+              className="text-link"
+              href={schemeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {ct.viewSchemeLink} ↗
+            </a>
+          )}
+          {portalLinks[0] && (
+            <a
+              className="text-link"
+              href={portalLinks[0].url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {portalLinks[0].host} ↗
+            </a>
+          )}
+        </div>
       </div>
     </article>
   );
