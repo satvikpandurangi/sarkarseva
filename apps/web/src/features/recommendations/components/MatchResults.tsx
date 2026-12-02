@@ -21,7 +21,7 @@ import { useMatching } from "@/features/matching/hooks";
 import { useResource } from "@/lib/api/use-resource";
 import { api } from "@/lib/api";
 import { labelFor } from "@/lib/format";
-import { useMessages } from "@/i18n/client";
+import { useI18n, useMessages } from "@/i18n/client";
 import { format } from "@/i18n/config";
 import type { SchemeMatch } from "@/lib/api/contracts";
 import { conciseSchemeText } from "@/lib/concise-text";
@@ -33,23 +33,32 @@ export interface MatchResultsProps {
 export function MatchResults({ embedded = false }: MatchResultsProps) {
   const m = useMessages();
   const t = m.recommendations;
+  const { locale } = useI18n();
   const [filter, setFilter] = useState<SchemeMatch["status"] | "all">("all");
   const p = useProfile();
   const matching = useMatching();
   const { rematch } = matching;
   const sessionId = p.confirmed ? p.session?.session_id : null;
+  const matchKey = sessionId
+    ? JSON.stringify({ sessionId, facts: p.draft.facts })
+    : "";
+  const cachedMatches =
+    sessionId && matching.key === matchKey && matching.matchesLocale === locale
+      ? matching.matches
+      : null;
 
   const load = useCallback(
     () =>
-      sessionId ? rematch(sessionId, p.draft.facts) : Promise.resolve(null),
-    [sessionId, p.draft.facts, rematch],
+      sessionId
+        ? cachedMatches
+          ? Promise.resolve(cachedMatches)
+          : rematch(sessionId, p.draft.facts)
+        : Promise.resolve(null),
+    [sessionId, cachedMatches, p.draft.facts, rematch],
   );
 
   const r = useResource(load);
-  const results =
-    matching.key === JSON.stringify({ sessionId, facts: p.draft.facts })
-      ? matching.matches
-      : r.data;
+  const results = cachedMatches ?? r.data;
 
   const visibleMatches =
     results?.results.filter((m) => filter === "all" || m.status === filter) ??
@@ -76,7 +85,7 @@ export function MatchResults({ embedded = false }: MatchResultsProps) {
     >
       {/* Matches Stream */}
       <div className={`${embedded ? "w-full" : "lg:col-span-8"} space-y-6`}>
-        {r.loading ? (
+        {r.loading && !results ? (
           <div className="space-y-6">
             <Skeleton />
             <Skeleton />

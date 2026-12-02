@@ -111,10 +111,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => {
-    if (isSupabaseConfigured()) return true;
-    return Boolean(authApiBaseUrl() && readStoredToken());
-  });
+  const [loading, setLoading] = useState(() => isSupabaseConfigured());
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -145,11 +142,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!base || !token) return;
 
     let active = true;
-    void fetch(`${base}/me`, {
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    })
-      .then(async (response) => {
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoading(true);
+      try {
+        const response = await fetch(`${base}/me`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
+        });
         if (!active) return;
         if (!response.ok) {
           if (response.status === 401) writeStoredToken(null);
@@ -158,13 +161,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const account = (await response.json()) as BackendAccountUser;
         if (active) setUser(toFrontendUser(account));
-      })
-      .catch(() => {
+      } catch {
         if (active) setUser(null);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    });
 
     return () => {
       active = false;
