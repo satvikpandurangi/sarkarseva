@@ -15,7 +15,7 @@ import { ModeNotice } from "@/features/profile/ProfileComposer";
 import { ProfileConfirmation } from "@/features/profile/ProfileConfirmation";
 import { fields } from "@/features/profile/types";
 import { factLabel } from "@/features/profile/model";
-import { useMessages } from "@/i18n/client";
+import { useI18n, useMessages } from "@/i18n/client";
 import { format } from "@/i18n/config";
 import { useMatching } from "./hooks";
 import type { SchemeMatch } from "@/lib/api/contracts";
@@ -26,23 +26,32 @@ export function Recommendations({ embedded = false }: { embedded?: boolean }) {
   const m = useMessages();
   const t = m.recommendations;
   const [filter, setFilter] = useState<SchemeMatch["status"] | "all">("all");
+  const { locale } = useI18n();
   const p = useProfile();
   const matching = useMatching();
   const { rematch } = matching;
   const sessionId = p.confirmed ? p.session?.session_id : null;
+  const matchKey = sessionId
+    ? JSON.stringify({ sessionId, facts: p.draft.facts })
+    : "";
+  const cachedMatches =
+    sessionId && matching.key === matchKey && matching.matchesLocale === locale
+      ? matching.matches
+      : null;
   const hasDraft = (Object.values(p.draft.facts) as unknown[]).some(
     (v) => v !== null && (!Array.isArray(v) || v.length > 0),
   );
   const load = useCallback(
     () =>
-      sessionId ? rematch(sessionId, p.draft.facts) : Promise.resolve(null),
-    [sessionId, p.draft.facts, rematch],
+      sessionId
+        ? cachedMatches
+          ? Promise.resolve(cachedMatches)
+          : rematch(sessionId, p.draft.facts)
+        : Promise.resolve(null),
+    [sessionId, cachedMatches, p.draft.facts, rematch],
   );
   const r = useResource(load);
-  const results =
-    matching.key === JSON.stringify({ sessionId, facts: p.draft.facts })
-      ? matching.matches
-      : r.data;
+  const results = cachedMatches ?? r.data;
   const visibleMatches =
     results?.results.filter((m) => filter === "all" || m.status === filter) ??
     [];
@@ -85,7 +94,7 @@ export function Recommendations({ embedded = false }: { embedded?: boolean }) {
           )}
         >
           <div className="stack">
-            {r.loading ? (
+            {r.loading && !results ? (
               <>
                 <Skeleton />
                 <Skeleton />

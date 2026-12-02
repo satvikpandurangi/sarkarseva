@@ -7,7 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, isMock } from "@/lib/api";
 import { useSpeech } from "@/features/speech/SpeechProvider";
 import {
   blankFacts,
@@ -113,13 +113,19 @@ function useProfileState() {
       setConfirmed(false);
 
       let active = await api.createSession();
-      for (const field of fieldsToConfirm(facts, active.facts)) {
-        const response = await api.answer(
-          active.session_id,
-          field,
-          facts[field],
-        );
-        active = { ...active, facts: response.facts };
+      if (isMock) {
+        for (const field of fieldsToConfirm(facts, active.facts)) {
+          const response = await api.answer(
+            active.session_id,
+            field,
+            facts[field],
+          );
+          active = { ...active, facts: response.facts };
+        }
+      } else {
+        // Live POST /api/v1/matches persists all confirmed facts in a single transaction,
+        // so hydrating does not need N sequential /profiles/answers roundtrips.
+        active = { ...active, facts };
       }
       if (cancelled) return;
       hydratedUserId.current = userId;
@@ -139,12 +145,17 @@ function useProfileState() {
     };
   }, [authLoading, userId, storedFacts, saveProfileFacts]);
 
+  async function ensureActiveSession() {
+    if (session && Date.parse(session.expires_at) > Date.now()) {
+      return session;
+    }
+    const created = await api.createSession();
+    setSession(created);
+    return created;
+  }
+
   async function saveFacts(facts: ProfileFacts) {
-    let active =
-      session && Date.parse(session.expires_at) > Date.now()
-        ? session
-        : await api.createSession();
-    setSession(active);
+    let active = await ensureActiveSession();
     try {
       for (const field of fieldsToConfirm(facts, active.facts)) {
         const response = await api.answer(
@@ -180,7 +191,11 @@ function useProfileState() {
     setReviewing(true);
     setConfirmed(false);
     setConfirmedFacts(null);
-    await saveFacts(profileSchema.parse(extractedDraft.facts));
+    if (isMock) {
+      await saveFacts(profileSchema.parse(extractedDraft.facts));
+    } else {
+      await ensureActiveSession();
+    }
   }
   function edit(field: ProfileField, value: ProfileFacts[ProfileField]) {
     setDraft((prev) => ({
@@ -191,7 +206,14 @@ function useProfileState() {
   }
   async function confirm() {
     const facts = profileSchema.parse(draft.facts);
-    const active = await saveFacts(facts);
+    let active: ProfileSession;
+    if (isMock) {
+      active = await saveFacts(facts);
+    } else {
+      const baseSession = await ensureActiveSession();
+      active = { ...baseSession, facts };
+      setSession(active);
+    }
     if (user) await saveProfileFacts(facts);
     setDraft({
       facts,
