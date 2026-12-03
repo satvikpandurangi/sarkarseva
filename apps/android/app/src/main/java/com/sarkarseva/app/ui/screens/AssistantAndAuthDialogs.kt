@@ -8,16 +8,22 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -27,12 +33,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,13 +51,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.sarkarseva.app.core.LocalizedCopy
+import com.sarkarseva.app.core.SchemeReadability
 import com.sarkarseva.app.domain.model.GuidanceResponse
 import com.sarkarseva.app.ui.components.DisclaimerCard
 import com.sarkarseva.app.ui.components.OfficialLinksRow
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
+import com.sarkarseva.app.ui.components.sevaTextFieldColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.AssistantUiState
 import com.sarkarseva.app.ui.viewmodel.AuthUiState
@@ -62,121 +77,152 @@ fun AssistantSheet(
     strings: LocalizedCopy,
     state: AssistantUiState,
 ) {
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = { vm.setAssistantOpen(false) },
-        containerColor = SevaColors.CreamBg,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
+        Scaffold(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                .fillMaxSize()
+                .imePadding(),
+            containerColor = SevaColors.CreamBg,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = SevaColors.SurfaceWhite,
+                        navigationIconContentColor = SevaColors.Ink,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = { vm.setAssistantOpen(false) }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.closeLabel)
+                        }
+                    },
+                    title = { Text(strings.assistantTitle, maxLines = 1, color = SevaColors.Ink) },
+                )
+            },
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(strings.assistantTitle, style = MaterialTheme.typography.headlineMedium)
-                    Text(strings.assistantLead, style = MaterialTheme.typography.bodyMedium)
-                }
-                IconButton(onClick = { vm.setAssistantOpen(false) }) {
-                    Icon(Icons.Filled.Close, contentDescription = strings.closeLabel)
-                }
-            }
+                Text(strings.assistantLead, style = MaterialTheme.typography.bodyMedium)
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                strings.assistantExamples.forEach { sample ->
-                    AssistChip(
-                        onClick = { vm.askAssistant(sample) },
-                        label = { Text(sample) },
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = state.question,
-                onValueChange = { vm.updateAssistantQuestion(it) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(strings.assistantQuestionLabel) },
-                placeholder = { Text(strings.assistantPlaceholder) },
-                minLines = 2,
-                shape = RoundedCornerShape(12.dp),
-            )
-
-            Button(
-                onClick = { vm.askAssistant() },
-                enabled = state.question.isNotBlank() && !state.loading,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                if (state.loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Text(strings.askButton)
-                }
-            }
-
-            if (!state.error.isNullOrBlank()) {
-                Text(state.error, color = SevaColors.Crimson)
-            }
-
-            state.response?.let { res ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
-                    border = BorderStroke(1.dp, SevaColors.Line),
-                    shape = RoundedCornerShape(14.dp),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(res.answer, style = MaterialTheme.typography.bodyLarge)
-                        if (res.sources.isNotEmpty()) {
-                            Text(strings.passagesTitle, style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
-                        }
-                        res.sources.forEach { src ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        vm.setAssistantOpen(false)
-                                        vm.openSchemeDetail(src.slug)
-                                    },
-                                colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceMuted),
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(src.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(src.excerpt, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
-                                    OfficialLinksRow(
-                                        schemeUrl = src.schemeUrl,
-                                        portalUrls = src.portalUrls,
-                                        schemeButtonLabel = strings.openSchemeLink,
-                                        portalButtonLabel = strings.openOfficialPortal,
-                                    )
-                                }
-                            }
-                        }
-                        DisclaimerCard(strings.disclaimer)
+                    strings.assistantExamples.forEach { sample ->
+                        AssistChip(
+                            onClick = { vm.askAssistant(sample) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = Color.White,
+                                labelColor = SevaColors.Ink,
+                            ),
+                            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                            label = { Text(sample) },
+                        )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(24.dp))
+                OutlinedTextField(
+                    value = state.question,
+                    onValueChange = { vm.updateAssistantQuestion(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(strings.assistantQuestionLabel) },
+                    placeholder = { Text(strings.assistantPlaceholder) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SevaColors.Primary) },
+                    minLines = 2,
+                    maxLines = 4,
+                    colors = sevaTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { vm.askAssistant() }),
+                )
+
+                Button(
+                    onClick = { vm.askAssistant() },
+                    enabled = state.question.isNotBlank() && !state.loading,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SevaColors.Primary,
+                        contentColor = Color.White,
+                        disabledContainerColor = SevaColors.Primary.copy(alpha = 0.45f),
+                        disabledContentColor = Color.White,
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    if (state.loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Text(strings.askButton, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                if (!state.error.isNullOrBlank()) {
+                    Text(state.error, color = SevaColors.Crimson)
+                }
+
+                state.response?.let { res ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                        border = BorderStroke(1.dp, SevaColors.Line),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(res.answer, style = MaterialTheme.typography.bodyLarge)
+                            if (res.sources.isNotEmpty()) {
+                                Text(strings.passagesTitle, style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
+                            }
+                            res.sources.forEach { src ->
+                                val title = SchemeReadability.formatSchemeTitle(src.name).title
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            vm.setAssistantOpen(false)
+                                            vm.openSchemeDetail(src.slug)
+                                        },
+                                    colors = CardDefaults.cardColors(containerColor = SevaColors.CreamBg),
+                                    border = BorderStroke(1.dp, SevaColors.Line),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(title, style = MaterialTheme.typography.titleMedium, color = SevaColors.Ink)
+                                        Text(
+                                            SchemeReadability.cleanSummaryPreview(src.excerpt, src.name, 220),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = SevaColors.Ink,
+                                        )
+                                        OfficialLinksRow(
+                                            schemeUrl = src.schemeUrl,
+                                            portalUrls = src.portalUrls,
+                                            schemeButtonLabel = strings.openSchemeLink,
+                                            portalButtonLabel = strings.openOfficialPortal,
+                                        )
+                                    }
+                                }
+                            }
+                            DisclaimerCard(strings.disclaimer)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
@@ -193,7 +239,9 @@ fun AccountAuthDialog(
             shape = RoundedCornerShape(20.dp),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val user = state.user
@@ -208,17 +256,19 @@ fun AccountAuthDialog(
                             vm.setAuthDialogVisible(false)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Crimson),
+                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Crimson, contentColor = Color.White),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text(strings.signOut)
+                        Text(strings.signOut, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = { vm.setAuthDialogVisible(false) },
                         modifier = Modifier.fillMaxWidth(),
+                        colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                        border = sevaOutlinedBorder(SevaColors.Ink),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text(strings.closeLabel)
+                        Text(strings.closeLabel, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     var selectedTab by remember { mutableIntStateOf(0) }
@@ -227,16 +277,26 @@ fun AccountAuthDialog(
                     var password by remember { mutableStateOf("") }
                     var confirmPassword by remember { mutableStateOf("") }
 
-                    TabRow(selectedTabIndex = selectedTab) {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = SevaColors.SurfaceWhite,
+                        contentColor = SevaColors.Primary,
+                    ) {
                         Tab(
                             selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            text = { Text(strings.signIn) },
+                            onClick = {
+                                selectedTab = 0
+                                vm.clearAuthError()
+                            },
+                            text = { Text(strings.signIn, fontWeight = FontWeight.SemiBold) },
                         )
                         Tab(
                             selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            text = { Text(strings.signUp) },
+                            onClick = {
+                                selectedTab = 1
+                                vm.clearAuthError()
+                            },
+                            text = { Text(strings.signUp, fontWeight = FontWeight.SemiBold) },
                         )
                     }
 
@@ -246,6 +306,8 @@ fun AccountAuthDialog(
                             onValueChange = { name = it },
                             label = { Text(strings.fullNameLabel) },
                             singleLine = true,
+                            colors = sevaTextFieldColors(),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
                         )
@@ -255,6 +317,11 @@ fun AccountAuthDialog(
                         onValueChange = { email = it },
                         label = { Text(strings.emailLabel) },
                         singleLine = true,
+                        colors = sevaTextFieldColors(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                     )
@@ -263,7 +330,12 @@ fun AccountAuthDialog(
                         onValueChange = { password = it },
                         label = { Text(strings.passwordLabel) },
                         singleLine = true,
+                        colors = sevaTextFieldColors(),
                         visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = if (selectedTab == 0) ImeAction.Done else ImeAction.Next,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                     )
@@ -273,7 +345,12 @@ fun AccountAuthDialog(
                             onValueChange = { confirmPassword = it },
                             label = { Text(strings.confirmPasswordLabel) },
                             singleLine = true,
+                            colors = sevaTextFieldColors(),
                             visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
                         )
@@ -290,7 +367,12 @@ fun AccountAuthDialog(
                         },
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SevaColors.Primary,
+                            contentColor = Color.White,
+                            disabledContainerColor = SevaColors.Primary.copy(alpha = 0.45f),
+                            disabledContentColor = Color.White,
+                        ),
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         if (state.busy) {
@@ -300,8 +382,18 @@ fun AccountAuthDialog(
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Text(if (selectedTab == 0) strings.signIn else strings.signUp)
+                            Text(if (selectedTab == 0) strings.signIn else strings.signUp, fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = { vm.setAuthDialogVisible(false) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                        border = sevaOutlinedBorder(Color(0xFF94A3B8)),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(strings.closeLabel)
                     }
                 }
             }
@@ -346,7 +438,12 @@ fun GuidanceDialog(
                     }
                 }
                 DisclaimerCard(guidance.disclaimer.ifBlank { strings.disclaimer })
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                    border = sevaOutlinedBorder(SevaColors.Ink),
+                ) {
                     Text(strings.closeLabel, fontWeight = FontWeight.SemiBold)
                 }
             }

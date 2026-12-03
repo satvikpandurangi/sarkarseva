@@ -8,6 +8,7 @@ import com.sarkarseva.app.data.remote.ApiHttpClient
 import com.sarkarseva.app.di.AppContainer
 import com.sarkarseva.app.domain.model.AppCapabilities
 import com.sarkarseva.app.domain.model.AssistantResponse
+import com.sarkarseva.app.domain.model.AssistantSource
 import com.sarkarseva.app.domain.model.CatalogueDetail
 import com.sarkarseva.app.domain.model.CatalogueListing
 import com.sarkarseva.app.domain.model.CatalogueSummary
@@ -131,6 +132,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     private val _capabilities = MutableStateFlow(AppCapabilities())
     val capabilities: StateFlow<AppCapabilities> = _capabilities.asStateFlow()
 
+    private val _checkedDocs = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    val checkedDocs: StateFlow<Map<String, Set<String>>> = _checkedDocs.asStateFlow()
+
     val savedSchemes: StateFlow<List<SavedSchemeItem>> = savedRepo.observeSavedSchemes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -251,6 +255,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setAuthDialogVisible(visible: Boolean) {
         _authState.update { it.copy(dialogVisible = visible, error = null) }
+    }
+
+    fun clearAuthError() {
+        _authState.update { it.copy(error = null) }
     }
 
     fun signIn(email: String, password: String) {
@@ -745,7 +753,22 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    // --- AI Assistant ---
+    // --- Checklist Persistence ---
+
+    fun loadChecklist(slug: String) {
+        if (_checkedDocs.value.containsKey(slug)) return
+        val saved = container.prefs.getStringSet("$KEY_CHECKLIST_PREFIX$slug", emptySet()) ?: emptySet()
+        _checkedDocs.update { it + (slug to saved.toSet()) }
+    }
+
+    fun toggleChecklistItem(slug: String, item: String) {
+        val current = _checkedDocs.value[slug] ?: emptySet()
+        val updated = if (item in current) current - item else current + item
+        _checkedDocs.update { it + (slug to updated) }
+        container.prefs.edit().putStringSet("$KEY_CHECKLIST_PREFIX$slug", updated).apply()
+    }
+
+    // --- AI Assistant (with smart keyword catalogue fallback) ---
 
     fun updateAssistantQuestion(q: String) {
         _assistantState.update { it.copy(question = q) }
@@ -754,20 +777,81 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun askAssistant(overrideQuestion: String? = null) {
         val q = (overrideQuestion ?: _assistantState.value.question).trim()
         if (q.isBlank()) return
+        val lang = _locale.value.code
         viewModelScope.launch {
             _assistantState.update {
                 it.copy(question = q, loading = true, error = null)
             }
-            schemeRepo.askAssistant(q, _locale.value.code)
-                .onSuccess { res ->
-                    _assistantState.update { it.copy(loading = false, response = res) }
+            val primary = schemeRepo.askAssistant(q, lang)
+            val response = primary.getOrNull()
+            if (response != null && response.sources.isNotEmpty()) {
+                _assistantState.update { it.copy(loading = false, response = response) }
+                return@launch
+            }
+
+            // Fallback: extract meaningful search terms and retrieve matching records from all 3,397 schemes
+            val keywordQuery = extractAssistantSearchTerms(q)
+            val fallbackListing = schemeRepo.listCatalogue(
+                query = keywordQuery,
+                limit = 5,
+                lang = lang,
+            ).getOrNull() ?: schemeRepo.listCatalogue(
+                query = keywordQuery.split(' ').firstOrNull().orEmpty(),
+                limit = 5,
+                lang = lang,
+            ).getOrNull()
+
+            if (fallbackListing != null && fallbackListing.items.isNotEmpty()) {
+                val sources = fallbackListing.items.map { item ->
+                    AssistantSource(
+                        slug = item.slug,
+                        name = item.name,
+                        excerpt = item.summary,
+                        verificationStatus = item.verificationStatus,
+                        schemeUrl = item.schemeUrl,
+                        portalUrls = item.portalUrls,
+                    )
                 }
-                .onFailure { err ->
-                    _assistantState.update {
-                        it.copy(loading = false, error = err.message ?: "Assistant request failed")
-                    }
+                val fallbackAnswer = when (lang) {
+                    "hi" -> "रिकॉर्ड से मिले संबंधित योजना विवरण नीचे दिए गए हैं। विवरण और आधिकारिक लिंक देखने के लिए किसी भी योजना को खोलें।"
+                    "kn" -> "ದಾಖಲೆಗಳಿಂದ ಸಿಕ್ಕ ಸಂಬಂಧಿತ ಯೋಜನೆಗಳು ಕೆಳಗಿವೆ. ವಿವರಗಳು ಮತ್ತು ಅಧಿಕೃತ ಲಿಂಕ್‌ಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಯೋಜನೆಯನ್ನು ತೆರೆಯಿರಿ."
+                    else -> "Here are relevant scheme records matching your search. Open any record to read full benefits, eligibility, and official portal links."
                 }
+                _assistantState.update {
+                    it.copy(
+                        loading = false,
+                        response = AssistantResponse(
+                            mode = "extractive",
+                            answer = fallbackAnswer,
+                            notice = fallbackListing.notice,
+                            sources = sources,
+                        ),
+                    )
+                }
+            } else if (response != null) {
+                _assistantState.update { it.copy(loading = false, response = response) }
+            } else {
+                val err = primary.exceptionOrNull()
+                _assistantState.update {
+                    it.copy(loading = false, error = err?.message ?: "Assistant request failed")
+                }
+            }
         }
+    }
+
+    private fun extractAssistantSearchTerms(raw: String): String {
+        val stopWords = setOf(
+            "what", "which", "how", "do", "i", "get", "for", "the", "a", "an", "in", "on", "to",
+            "of", "is", "are", "me", "my", "schemes", "scheme", "about", "tell", "find", "show",
+            "give", "can", "apply", "government", "support", "help", "yojana",
+            "योजना", "योजनाएँ", "के", "लिए", "मुझे", "कैसे", "क्या", "बताएं", "बताएँ",
+            "ಯೋಜನೆ", "ಯೋಜನೆಗಳು", "ಗಾಗಿ", "ಹೇಗೆ", "ನನಗೆ", "ತಿಳಿಸಿ",
+        )
+        val tokens = raw.lowercase()
+            .replace(Regex("""[?.,!।]+"""), " ")
+            .split(Regex("""\s+"""))
+            .filter { it.length >= 2 && it !in stopWords }
+        return tokens.take(3).joinToString(" ").ifBlank { raw.trim() }
     }
 
     private fun mergeFacts(base: ProfileFacts, extracted: ProfileFacts): ProfileFacts =
@@ -789,6 +873,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     companion object {
         private const val KEY_LOCALE = "sarkarseva_locale"
         private const val KEY_CATALOGUE_CACHE_PREFIX = "sarkarseva_catalogue_cache_"
+        private const val KEY_CHECKLIST_PREFIX = "sarkarseva_checklist_"
         private const val CATALOGUE_PAGE_SIZE = 8
         private const val MATCHES_PAGE_SIZE = 5
 

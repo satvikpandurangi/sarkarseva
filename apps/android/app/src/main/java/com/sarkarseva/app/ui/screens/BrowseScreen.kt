@@ -34,11 +34,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,11 +46,17 @@ import androidx.compose.ui.unit.dp
 import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.core.ReferenceData
+import com.sarkarseva.app.core.SchemeReadability
 import com.sarkarseva.app.domain.model.SavedSchemeItem
 import com.sarkarseva.app.ui.components.ErrorRetryCard
 import com.sarkarseva.app.ui.components.OfficialLinksRow
 import com.sarkarseva.app.ui.components.SaveIconButton
 import com.sarkarseva.app.ui.components.StatusPill
+import com.sarkarseva.app.ui.components.sevaFilterChipBorder
+import com.sarkarseva.app.ui.components.sevaFilterChipColors
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
+import com.sarkarseva.app.ui.components.sevaTextFieldColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.CatalogueUiState
 import com.sarkarseva.app.ui.viewmodel.MainViewModel
@@ -64,6 +70,7 @@ fun BrowseScreen(
     savedSchemes: List<SavedSchemeItem>,
 ) {
     val allCategories = state.categories.ifEmpty { ReferenceData.catalogueCategories }
+    val chipColors = sevaFilterChipColors()
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -84,22 +91,17 @@ fun BrowseScreen(
                 onValueChange = { vm.updateSearchQuery(it) },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(strings.searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SevaColors.Primary) },
                 trailingIcon = {
                     if (state.query.isNotBlank()) {
                         IconButton(onClick = { vm.clearCatalogueFilters() }) {
-                            Icon(Icons.Filled.Close, contentDescription = strings.clearFilters)
+                            Icon(Icons.Filled.Close, contentDescription = strings.clearFilters, tint = SevaColors.Ink)
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = SevaColors.Primary,
-                    unfocusedBorderColor = SevaColors.Line,
-                    focusedContainerColor = SevaColors.SurfaceWhite,
-                    unfocusedContainerColor = SevaColors.SurfaceWhite,
-                ),
+                colors = sevaTextFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.loadCatalogue(reset = true) }),
             )
@@ -113,10 +115,13 @@ fun BrowseScreen(
                     "central" to strings.central,
                     "state" to strings.state,
                 ).forEach { (level, label) ->
+                    val selected = state.selectedLevel == level
                     FilterChip(
-                        selected = state.selectedLevel == level,
+                        selected = selected,
                         onClick = { vm.applyCategoryAndLevel(state.selectedCategory, level) },
-                        label = { Text(label) },
+                        colors = chipColors,
+                        border = sevaFilterChipBorder(selected),
+                        label = { Text(label, fontWeight = FontWeight.SemiBold) },
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -124,9 +129,9 @@ fun BrowseScreen(
                     onClick = { vm.loadCatalogue(reset = true) },
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary, contentColor = Color.White),
                 ) {
-                    Text(strings.searchButton)
+                    Text(strings.searchButton, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -134,19 +139,25 @@ fun BrowseScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val allSelected = state.selectedCategory == null
                 FilterChip(
-                    selected = state.selectedCategory == null,
+                    selected = allSelected,
                     onClick = { vm.applyCategoryAndLevel(null, state.selectedLevel) },
-                    label = { Text(strings.allCategories) },
+                    colors = chipColors,
+                    border = sevaFilterChipBorder(allSelected),
+                    label = { Text(strings.allCategories, fontWeight = FontWeight.SemiBold) },
                 )
                 allCategories.forEach { cat ->
+                    val selected = state.selectedCategory == cat
                     FilterChip(
-                        selected = state.selectedCategory == cat,
+                        selected = selected,
                         onClick = {
-                            val next = if (state.selectedCategory == cat) null else cat
+                            val next = if (selected) null else cat
                             vm.applyCategoryAndLevel(next, state.selectedLevel)
                         },
-                        label = { Text(ReferenceData.translateCatalogueCategory(cat, locale)) },
+                        colors = chipColors,
+                        border = sevaFilterChipBorder(selected),
+                        label = { Text(ReferenceData.translateCatalogueCategory(cat, locale), fontWeight = FontWeight.Medium) },
                     )
                 }
             }
@@ -162,6 +173,7 @@ fun BrowseScreen(
                 Text(
                     text = "${strings.pageShowing} ${state.items.size} / ${state.total} ${strings.resultsCountPrefix}",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = SevaColors.Ink,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -199,8 +211,12 @@ fun BrowseScreen(
                     ) {
                         Text(strings.emptyTitle, style = MaterialTheme.typography.titleMedium)
                         Text(strings.emptySubtitle, style = MaterialTheme.typography.bodyMedium)
-                        OutlinedButton(onClick = { vm.clearCatalogueFilters() }) {
-                            Text(strings.clearFilters)
+                        OutlinedButton(
+                            onClick = { vm.clearCatalogueFilters() },
+                            colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                            border = sevaOutlinedBorder(SevaColors.Primary),
+                        ) {
+                            Text(strings.clearFilters, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -214,6 +230,11 @@ fun BrowseScreen(
                 items(state.items, key = { it.slug }) { item ->
                     val isSaved = savedSchemes.any { it.slug == item.slug }
                     val levelLabel = if (item.governmentLevel == "central") strings.central else strings.state
+                    val formatted = SchemeReadability.formatSchemeTitle(item.name)
+                    val preview = SchemeReadability.cleanSummaryPreview(item.summary, item.name)
+                    val schemeUrl = SchemeReadability.buildSchemePageUrl(item.slug, item.schemeUrl)
+                    val portals = SchemeReadability.extractPortalLinks(listOf(item.summary), item.portalUrls)
+
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -251,16 +272,23 @@ fun BrowseScreen(
                                 )
                             }
 
-                            Text(item.name, style = MaterialTheme.typography.titleMedium)
+                            Text(formatted.title, style = MaterialTheme.typography.titleMedium)
+                            if (!formatted.umbrella.isNullOrBlank()) {
+                                Text(
+                                    text = "${strings.underSchemeLabel}: ${formatted.umbrella}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = SevaColors.Primary,
+                                )
+                            }
                             Text(
-                                text = item.summary,
+                                text = preview,
                                 style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
+                                color = SevaColors.Ink,
                             )
                             OfficialLinksRow(
-                                schemeUrl = item.schemeUrl,
-                                portalUrls = item.portalUrls,
+                                schemeUrl = schemeUrl,
+                                portalUrls = portals.map { it.url },
+                                richPortalLinks = portals,
                                 schemeButtonLabel = strings.openSchemeLink,
                                 portalButtonLabel = strings.openOfficialPortal,
                             )
@@ -273,12 +301,17 @@ fun BrowseScreen(
                         OutlinedButton(
                             onClick = { vm.loadCatalogue(reset = false) },
                             enabled = !state.loadingMore,
+                            colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                            border = sevaOutlinedBorder(SevaColors.Primary),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Text(if (state.loadingMore) strings.loadingSchemes else "${strings.next} →")
+                            Text(
+                                text = if (state.loadingMore) strings.loadingSchemes else "${strings.next} →",
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

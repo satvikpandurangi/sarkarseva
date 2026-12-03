@@ -16,11 +16,11 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,8 +32,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sarkarseva.app.core.AppLocale
@@ -91,13 +93,32 @@ fun SarkarSevaRoot(vm: MainViewModel) {
             savedSchemes = savedSchemes,
         )
     } else {
+        val navItemColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = SevaColors.Primary,
+            selectedTextColor = SevaColors.Primary,
+            indicatorColor = Color(0xFFFFEDE0),
+            unselectedIconColor = SevaColors.Ink,
+            unselectedTextColor = SevaColors.MutedInk,
+        )
+
         Scaffold(
             containerColor = SevaColors.CreamBg,
             topBar = {
                 TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SevaColors.SurfaceWhite),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = SevaColors.SurfaceWhite,
+                        titleContentColor = SevaColors.Ink,
+                        actionIconContentColor = SevaColors.Ink,
+                    ),
                     title = { BrandHeader(strings.brandTagline) },
                     actions = {
+                        IconButton(onClick = { vm.setAssistantOpen(true) }) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoAwesome,
+                                contentDescription = strings.assistantTitle,
+                                tint = SevaColors.Primary,
+                            )
+                        }
                         var langMenu by remember { mutableStateOf(false) }
                         Box {
                             TextButton(onClick = { langMenu = true }) {
@@ -110,7 +131,7 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                             DropdownMenu(expanded = langMenu, onDismissRequest = { langMenu = false }) {
                                 AppLocale.entries.forEach { entry ->
                                     DropdownMenuItem(
-                                        text = { Text("${entry.label} (${entry.shortLabel})") },
+                                        text = { Text("${entry.label} (${entry.shortLabel})", color = SevaColors.Ink) },
                                         onClick = {
                                             vm.setLocale(entry)
                                             langMenu = false
@@ -129,44 +150,43 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                     },
                 )
             },
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { vm.setAssistantOpen(true) },
-                    containerColor = SevaColors.Ink,
-                    contentColor = SevaColors.Accent,
-                ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = strings.assistantTitle)
-                }
-            },
             bottomBar = {
-                NavigationBar(containerColor = SevaColors.SurfaceWhite) {
+                NavigationBar(
+                    containerColor = SevaColors.SurfaceWhite,
+                    tonalElevation = 4.dp,
+                ) {
                     NavigationBarItem(
                         selected = currentTab == AppTab.HOME,
                         onClick = { vm.selectTab(AppTab.HOME) },
+                        colors = navItemColors,
                         icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                         label = { Text(strings.navHome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.BROWSE,
                         onClick = { vm.selectTab(AppTab.BROWSE) },
+                        colors = navItemColors,
                         icon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         label = { Text(strings.navBrowse, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.DISCOVER,
                         onClick = { vm.selectTab(AppTab.DISCOVER) },
+                        colors = navItemColors,
                         icon = { Icon(Icons.Filled.Tune, contentDescription = null) },
                         label = { Text(strings.navDiscover, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.MATCHES,
                         onClick = { vm.selectTab(AppTab.MATCHES) },
+                        colors = navItemColors,
                         icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
                         label = { Text(strings.navMatches, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.SAVED,
                         onClick = { vm.selectTab(AppTab.SAVED) },
+                        colors = navItemColors,
                         icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
                         label = { Text(strings.navSaved, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )

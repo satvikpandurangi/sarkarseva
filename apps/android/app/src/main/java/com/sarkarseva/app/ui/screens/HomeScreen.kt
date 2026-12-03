@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,6 +64,9 @@ import com.sarkarseva.app.core.ReferenceData
 import com.sarkarseva.app.ui.components.DisclaimerCard
 import com.sarkarseva.app.ui.components.StatusPill
 import com.sarkarseva.app.ui.components.openExternalUrl
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
+import com.sarkarseva.app.ui.components.sevaTextFieldColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.AppTab
 import com.sarkarseva.app.ui.viewmodel.AuthUiState
@@ -150,13 +153,10 @@ fun HomeScreen(
                         onValueChange = { quickQuery = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(strings.searchPlaceholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = SevaColors.Primary) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = SevaColors.Primary,
-                            unfocusedBorderColor = SevaColors.Line,
-                        ),
+                        colors = sevaTextFieldColors(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
                             onSearch = { vm.searchCatalogueAndNavigate(query = quickQuery) }
@@ -167,9 +167,9 @@ fun HomeScreen(
                         onClick = { vm.searchCatalogueAndNavigate(query = quickQuery) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary, contentColor = Color.White),
                     ) {
-                        Text(strings.searchButton)
+                        Text(strings.searchButton, fontWeight = FontWeight.Bold)
                     }
 
                     // Popular search chips matching HeroSection
@@ -177,7 +177,7 @@ fun HomeScreen(
                         Text(
                             text = "${strings.popularLabel}:",
                             style = MaterialTheme.typography.labelMedium,
-                            color = SevaColors.MutedInk,
+                            color = SevaColors.Ink,
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -186,7 +186,12 @@ fun HomeScreen(
                             strings.popularTerms.forEach { term ->
                                 AssistChip(
                                     onClick = { vm.searchCatalogueAndNavigate(query = term) },
-                                    label = { Text(term) },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = SevaColors.CreamBg,
+                                        labelColor = SevaColors.Ink,
+                                    ),
+                                    border = BorderStroke(1.dp, Color(0xFF94A3B8)),
+                                    label = { Text(term, fontWeight = FontWeight.Medium) },
                                 )
                             }
                         }
@@ -246,8 +251,13 @@ fun HomeScreen(
                             }
                         }
                         if (authState.user == null) {
-                            OutlinedButton(onClick = { vm.setAuthDialogVisible(true) }) {
-                                Text(strings.signIn)
+                            OutlinedButton(
+                                onClick = { vm.setAuthDialogVisible(true) },
+                                colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                                border = sevaOutlinedBorder(SevaColors.Primary),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text(strings.signIn, fontWeight = FontWeight.Bold)
                             }
                         } else {
                             StatusPill(strings.statusConfirmed, SevaColors.EmeraldSoft, SevaColors.Emerald)
@@ -265,19 +275,22 @@ fun HomeScreen(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Ink),
+                            colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Ink, contentColor = Color.White),
                         ) {
                             Text(
                                 if (profileState.confirmed) strings.navMatches else strings.createProfileAction,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                         OutlinedButton(
                             onClick = { vm.selectTab(AppTab.SAVED) },
+                            colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                            border = sevaOutlinedBorder(SevaColors.Ink),
                             shape = RoundedCornerShape(10.dp),
                         ) {
-                            Text("${strings.navSaved} ($savedCount)")
+                            Text("${strings.navSaved} ($savedCount)", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

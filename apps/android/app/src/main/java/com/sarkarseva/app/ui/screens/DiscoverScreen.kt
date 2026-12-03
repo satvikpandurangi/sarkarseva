@@ -64,6 +64,11 @@ import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.core.ReferenceData
 import com.sarkarseva.app.ui.components.StatusPill
+import com.sarkarseva.app.ui.components.sevaFilterChipBorder
+import com.sarkarseva.app.ui.components.sevaFilterChipColors
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
+import com.sarkarseva.app.ui.components.sevaTextFieldColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.MainViewModel
 import com.sarkarseva.app.ui.viewmodel.ProfileMatchingUiState
@@ -154,6 +159,7 @@ fun DiscoverScreen(
                         maxLines = 5,
                         label = { Text(strings.textLabel) },
                         placeholder = { Text(strings.textPlaceholder) },
+                        colors = sevaTextFieldColors(),
                         shape = RoundedCornerShape(12.dp),
                     )
 
@@ -163,18 +169,25 @@ fun DiscoverScreen(
                     ) {
                         OutlinedButton(
                             onClick = { vm.updatePromptText(strings.examplePrompt) },
+                            colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                            border = sevaOutlinedBorder(SevaColors.Primary),
                             shape = RoundedCornerShape(10.dp),
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(strings.tryExample)
+                            Text(strings.tryExample, fontWeight = FontWeight.SemiBold)
                         }
                         Button(
                             onClick = { vm.extractFromPrompt() },
                             enabled = state.promptText.isNotBlank() && !state.extracting,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Ink),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SevaColors.Ink,
+                                contentColor = Color.White,
+                                disabledContainerColor = SevaColors.Ink.copy(alpha = 0.45f),
+                                disabledContentColor = Color.White,
+                            ),
                         ) {
                             if (state.extracting) {
                                 CircularProgressIndicator(
@@ -183,7 +196,7 @@ fun DiscoverScreen(
                                     strokeWidth = 2.dp,
                                 )
                             } else {
-                                Text(strings.extractButton)
+                                Text(strings.extractButton, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -230,6 +243,7 @@ fun DiscoverScreen(
                                 vm.updateDraftFacts { it.copy(age = parsed) }
                             },
                             label = { Text(strings.fieldAge) },
+                            colors = sevaTextFieldColors(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f),
@@ -242,6 +256,7 @@ fun DiscoverScreen(
                                 vm.updateDraftFacts { it.copy(familyIncomeInr = parsed) }
                             },
                             label = { Text(strings.fieldIncome) },
+                            colors = sevaTextFieldColors(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1.4f),
@@ -258,12 +273,14 @@ fun DiscoverScreen(
                             val selected = facts.category == key || facts.category.equals(label, ignoreCase = true)
                             FilterChip(
                                 selected = selected,
+                                colors = sevaFilterChipColors(),
+                                border = sevaFilterChipBorder(selected),
                                 onClick = {
                                     vm.updateDraftFacts {
                                         it.copy(category = if (selected) null else key)
                                     }
                                 },
-                                label = { Text(label) },
+                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
                             )
                         }
                     }
@@ -307,6 +324,7 @@ fun DiscoverScreen(
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text(strings.fieldState) },
+                                    colors = sevaTextFieldColors(),
                                     trailingIcon = {
                                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateDropdownExpanded)
                                     },
@@ -344,6 +362,7 @@ fun DiscoverScreen(
                                     vm.updateDraftFacts { it.copy(occupation = raw.ifBlank { null }) }
                                 },
                                 label = { Text(strings.fieldOccupation) },
+                                colors = sevaTextFieldColors(),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp),
@@ -356,6 +375,7 @@ fun DiscoverScreen(
                                         vm.updateDraftFacts { it.copy(gender = raw.ifBlank { null }) }
                                     },
                                     label = { Text(strings.fieldGender) },
+                                    colors = sevaTextFieldColors(),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
@@ -366,6 +386,7 @@ fun DiscoverScreen(
                                         vm.updateDraftFacts { it.copy(socialCategory = raw.ifBlank { null }) }
                                     },
                                     label = { Text(strings.fieldSocialCategory) },
+                                    colors = sevaTextFieldColors(),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
@@ -392,6 +413,7 @@ fun DiscoverScreen(
                                     vm.updateDraftFacts { it.copy(landAreaAcres = raw.toDoubleOrNull()) }
                                 },
                                 label = { Text(strings.fieldLandArea) },
+                                colors = sevaTextFieldColors(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
@@ -406,10 +428,13 @@ fun DiscoverScreen(
                                     "no" to strings.noOption,
                                     "not_sure" to strings.notSureOption,
                                 ).forEach { (v, l) ->
+                                    val selected = facts.landRegistration == v
                                     FilterChip(
-                                        selected = facts.landRegistration == v,
+                                        selected = selected,
+                                        colors = sevaFilterChipColors(),
+                                        border = sevaFilterChipBorder(selected),
                                         onClick = { vm.updateDraftFacts { it.copy(landRegistration = v) } },
-                                        label = { Text(l) },
+                                        label = { Text(l, fontWeight = FontWeight.SemiBold) },
                                     )
                                 }
                             }
@@ -425,7 +450,12 @@ fun DiscoverScreen(
                         enabled = !state.confirming && !state.hydrating,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SevaColors.Primary,
+                            contentColor = Color.White,
+                            disabledContainerColor = SevaColors.Primary.copy(alpha = 0.45f),
+                            disabledContentColor = Color.White,
+                        ),
                     ) {
                         if (state.confirming) {
                             CircularProgressIndicator(
@@ -434,17 +464,19 @@ fun DiscoverScreen(
                                 strokeWidth = 2.dp,
                             )
                         } else {
-                            Text(strings.confirmAndMatch)
+                            Text(strings.confirmAndMatch, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     if (facts.hasAnyFact() || state.confirmed) {
                         OutlinedButton(
                             onClick = { vm.clearProfile() },
+                            colors = sevaOutlinedButtonColors(SevaColors.Crimson),
+                            border = sevaOutlinedBorder(SevaColors.Crimson),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Text(strings.clearProfile)
+                            Text(strings.clearProfile, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -470,10 +502,13 @@ private fun BooleanTriStateRow(
                 true to strings.yesOption,
                 false to strings.noOption,
             ).forEach { (v, text) ->
+                val selected = value == v
                 FilterChip(
-                    selected = value == v,
+                    selected = selected,
+                    colors = sevaFilterChipColors(),
+                    border = sevaFilterChipBorder(selected),
                     onClick = { onSelect(v) },
-                    label = { Text(text) },
+                    label = { Text(text, fontWeight = FontWeight.SemiBold) },
                 )
             }
         }

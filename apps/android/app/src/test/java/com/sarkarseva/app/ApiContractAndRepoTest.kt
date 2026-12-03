@@ -3,6 +3,7 @@
 import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.AppStrings
 import com.sarkarseva.app.core.ReferenceData
+import com.sarkarseva.app.core.SchemeReadability
 import com.sarkarseva.app.data.remote.ApiHttpClient
 import com.sarkarseva.app.data.repository.MatchingRepositoryImpl
 import com.sarkarseva.app.data.repository.SchemeRepositoryImpl
@@ -151,5 +152,30 @@ class ApiContractAndRepoTest {
         assertNotNull(reqBody)
         assertTrue(reqBody.contains("\"state_code\":\"MH\""))
         assertTrue(reqBody.contains("\"lang\":\"hi\""))
+    }
+
+    @Test
+    fun `readability engine formats titles steps documents and blocks kaggle`() {
+        val formatted = SchemeReadability.formatSchemeTitle(
+            "'Merit Scholarship' under 'Higher Education Mission' scheme"
+        )
+        assertEquals("Merit Scholarship", formatted.title)
+        assertEquals("Higher Education Mission scheme", formatted.umbrella)
+
+        val steps = SchemeReadability.parseApplicationSteps(
+            "Step 1: Visit scholarships.gov.in and register. Step 2: Upload certificates and submit."
+        )
+        assertTrue(steps.isSteps)
+        assertEquals(2, steps.items.size)
+
+        val docs = SchemeReadability.extractDocumentItems("Aadhaar card; Income certificate\n• Bonafide letter")
+        assertEquals(listOf("Aadhaar card", "Income certificate", "Bonafide letter"), docs)
+
+        val portals = SchemeReadability.extractPortalLinks(
+            listOf("Apply at https://scholarships.gov.in/ and see https://www.kaggle.com/datasets/test"),
+            emptyList(),
+        )
+        assertEquals(1, portals.size)
+        assertEquals("scholarships.gov.in", portals.first().host)
     }
 }

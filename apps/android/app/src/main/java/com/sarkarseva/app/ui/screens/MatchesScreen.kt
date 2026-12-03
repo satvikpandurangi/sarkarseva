@@ -63,6 +63,11 @@ import com.sarkarseva.app.ui.components.OfficialLinksRow
 import com.sarkarseva.app.ui.components.SaveIconButton
 import com.sarkarseva.app.ui.components.StatusPill
 import com.sarkarseva.app.ui.components.VerdictBadge
+import com.sarkarseva.app.ui.components.sevaFilterChipBorder
+import com.sarkarseva.app.ui.components.sevaFilterChipColors
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
+import com.sarkarseva.app.ui.components.sevaTextFieldColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.AppTab
 import com.sarkarseva.app.ui.viewmodel.MainViewModel
@@ -126,10 +131,12 @@ fun MatchesScreen(
                         }
                         OutlinedButton(
                             onClick = { vm.selectTab(AppTab.DISCOVER) },
+                            colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                            border = sevaOutlinedBorder(SevaColors.Ink),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Text(strings.createProfileAction)
+                            Text(strings.createProfileAction, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -232,10 +239,13 @@ fun MatchesScreen(
                             "manual_review" to strings.verdictManual,
                             "not_eligible" to strings.verdictNotEligible,
                         ).forEach { (key, label) ->
+                            val selected = state.matchFilter == key
                             FilterChip(
-                                selected = state.matchFilter == key,
+                                selected = selected,
+                                colors = sevaFilterChipColors(),
+                                border = sevaFilterChipBorder(selected),
                                 onClick = { vm.setMatchFilter(key) },
-                                label = { Text(label) },
+                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
                             )
                         }
                     }
@@ -376,6 +386,7 @@ private fun FollowUpQuestionCard(
                     onValueChange = { textValue = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    colors = sevaTextFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = if (question.answerType == "number") KeyboardType.Number else KeyboardType.Text
                     ),
@@ -415,16 +426,23 @@ private fun FollowUpQuestionCard(
                     enabled = canSubmit && !submitting,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SevaColors.Primary,
+                        contentColor = Color.White,
+                        disabledContainerColor = SevaColors.Primary.copy(alpha = 0.45f),
+                        disabledContentColor = Color.White,
+                    ),
                 ) {
-                    Text(strings.submitAnswer)
+                    Text(strings.submitAnswer, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = { onSubmit(null) },
                     enabled = !submitting,
+                    colors = sevaOutlinedButtonColors(SevaColors.Ink),
+                    border = sevaOutlinedBorder(SevaColors.Ink),
                     shape = RoundedCornerShape(10.dp),
                 ) {
-                    Text(strings.skipQuestion)
+                    Text(strings.skipQuestion, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

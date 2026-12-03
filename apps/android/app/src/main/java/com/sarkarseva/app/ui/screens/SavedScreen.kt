@@ -32,6 +32,8 @@ import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.domain.model.SavedSchemeItem
 import com.sarkarseva.app.ui.components.OfficialLinksRow
 import com.sarkarseva.app.ui.components.StatusPill
+import com.sarkarseva.app.ui.components.sevaOutlinedBorder
+import com.sarkarseva.app.ui.components.sevaOutlinedButtonColors
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.AppTab
 import com.sarkarseva.app.ui.viewmodel.MainViewModel
@@ -64,6 +66,8 @@ fun SavedScreen(
                     Text(strings.savedEmpty, style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(
                         onClick = { vm.selectTab(AppTab.BROWSE) },
+                        colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                        border = sevaOutlinedBorder(SevaColors.Primary),
                         shape = RoundedCornerShape(10.dp),
                     ) {
                         Text(strings.actionBrowse)

@@ -33,10 +33,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarkarseva.app.core.LocalizedCopy
+import com.sarkarseva.app.core.PortalLink
 import com.sarkarseva.app.ui.theme.SevaColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -82,6 +85,54 @@ fun openExternalUrl(context: Context, rawUrl: String) {
         }
     }
 }
+
+@Composable
+fun sevaTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = SevaColors.Ink,
+    unfocusedTextColor = SevaColors.Ink,
+    disabledTextColor = SevaColors.MutedInk,
+    focusedContainerColor = Color.White,
+    unfocusedContainerColor = Color.White,
+    focusedBorderColor = SevaColors.Primary,
+    unfocusedBorderColor = Color(0xFF94A3B8),
+    focusedLabelColor = SevaColors.Primary,
+    unfocusedLabelColor = SevaColors.Ink,
+    focusedPlaceholderColor = SevaColors.MutedInk,
+    unfocusedPlaceholderColor = SevaColors.MutedInk,
+    cursorColor = SevaColors.Primary,
+)
+
+@Composable
+fun sevaFilterChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = Color.White,
+    labelColor = SevaColors.Ink,
+    iconColor = SevaColors.Ink,
+    selectedContainerColor = SevaColors.Primary,
+    selectedLabelColor = Color.White,
+    selectedLeadingIconColor = Color.White,
+)
+
+@Composable
+fun sevaFilterChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = Color(0xFFCBD5E1),
+    selectedBorderColor = SevaColors.Primary,
+    borderWidth = 1.dp,
+    selectedBorderWidth = 1.dp,
+)
+
+@Composable
+fun sevaOutlinedButtonColors(tint: Color = SevaColors.Primary) =
+    ButtonDefaults.outlinedButtonColors(
+        containerColor = Color.White,
+        contentColor = tint,
+        disabledContainerColor = SevaColors.SurfaceMuted,
+        disabledContentColor = SevaColors.MutedInk,
+    )
+
+fun sevaOutlinedBorder(tint: Color = SevaColors.Primary) =
+    BorderStroke(1.3.dp, tint)
 
 @Composable
 fun StatusPill(
@@ -132,7 +183,7 @@ fun SaveIconButton(
         Icon(
             imageVector = if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
             contentDescription = null,
-            tint = if (saved) SevaColors.Primary else SevaColors.MutedInk,
+            tint = if (saved) SevaColors.Primary else SevaColors.Ink,
         )
     }
 }
@@ -144,11 +195,19 @@ fun OfficialLinksRow(
     portalUrls: List<String>,
     schemeButtonLabel: String,
     portalButtonLabel: String,
+    richPortalLinks: List<PortalLink> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val portals = portalUrls.distinct().filter { it.isNotBlank() }
-    if (schemeUrl.isNullOrBlank() && portals.isEmpty()) return
+    val resolvedPortals: List<Pair<String, String>> = if (richPortalLinks.isNotEmpty()) {
+        richPortalLinks.map { it.url to "$portalButtonLabel (${it.host})" }
+    } else {
+        portalUrls.distinct().filter { it.isNotBlank() }.mapIndexed { idx, url ->
+            val label = if (portalUrls.size > 1) "$portalButtonLabel ${idx + 1}" else portalButtonLabel
+            url to label
+        }
+    }
+    if (schemeUrl.isNullOrBlank() && resolvedPortals.isEmpty()) return
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -159,7 +218,8 @@ fun OfficialLinksRow(
             OutlinedButton(
                 onClick = { openExternalUrl(context, schemeUrl) },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                border = BorderStroke(1.dp, SevaColors.Primary),
+                colors = sevaOutlinedButtonColors(SevaColors.Primary),
+                border = sevaOutlinedBorder(SevaColors.Primary),
                 shape = RoundedCornerShape(10.dp),
             ) {
                 Icon(
@@ -177,9 +237,9 @@ fun OfficialLinksRow(
                 )
             }
         }
-        portals.forEachIndexed { index, portal ->
+        resolvedPortals.forEach { (url, label) ->
             Button(
-                onClick = { openExternalUrl(context, portal) },
+                onClick = { openExternalUrl(context, url) },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = SevaColors.Emerald,
@@ -193,7 +253,6 @@ fun OfficialLinksRow(
                     modifier = Modifier.size(15.dp),
                 )
                 Spacer(Modifier.width(6.dp))
-                val label = if (portals.size > 1) "$portalButtonLabel ${index + 1}" else portalButtonLabel
                 Text(
                     text = label,
                     fontSize = 12.sp,
@@ -214,7 +273,7 @@ fun ErrorRetryCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = SevaColors.CrimsonSoft),
-        border = BorderStroke(1.dp, SevaColors.Crimson.copy(alpha = 0.3f)),
+        border = BorderStroke(1.dp, SevaColors.Crimson.copy(alpha = 0.4f)),
         shape = RoundedCornerShape(14.dp),
     ) {
         Column(
@@ -238,9 +297,10 @@ fun ErrorRetryCard(
             }
             OutlinedButton(
                 onClick = onRetry,
-                border = BorderStroke(1.dp, SevaColors.Crimson),
+                colors = sevaOutlinedButtonColors(SevaColors.Crimson),
+                border = sevaOutlinedBorder(SevaColors.Crimson),
             ) {
-                Text(retryLabel, color = SevaColors.Crimson)
+                Text(retryLabel, color = SevaColors.Crimson, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -265,12 +325,13 @@ fun DisclaimerCard(
             Icon(
                 imageVector = Icons.Filled.Info,
                 contentDescription = null,
-                tint = SevaColors.MutedInk,
+                tint = SevaColors.Ink,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
+                color = SevaColors.Ink,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
             )
