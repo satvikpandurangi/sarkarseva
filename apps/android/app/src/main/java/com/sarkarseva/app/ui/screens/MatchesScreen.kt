@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.core.ReferenceData
 import com.sarkarseva.app.domain.model.NextQuestion
@@ -72,6 +72,7 @@ import com.sarkarseva.app.ui.viewmodel.ProfileMatchingUiState
 @Composable
 fun MatchesScreen(
     vm: MainViewModel,
+    locale: AppLocale,
     strings: LocalizedCopy,
     state: ProfileMatchingUiState,
     savedSchemes: List<SavedSchemeItem>,
@@ -84,7 +85,7 @@ fun MatchesScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     CircularProgressIndicator(color = SevaColors.Primary)
-                    Text("Loading your confirmed profile & matches...", style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.loadingMatches, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -106,15 +107,11 @@ fun MatchesScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = if (state.draftFacts.hasAnyFact()) "Confirm your draft details" else strings.noProfileTitle,
+                            text = if (state.draftFacts.hasAnyFact()) strings.draftProfileTitle else strings.noProfileTitle,
                             style = MaterialTheme.typography.headlineMedium,
                         )
                         Text(
-                            text = if (state.draftFacts.hasAnyFact()) {
-                                "Your profile details are ready as a draft. Confirm to match schemes now."
-                            } else {
-                                strings.noProfileBody
-                            },
+                            text = if (state.draftFacts.hasAnyFact()) strings.draftProfileBody else strings.noProfileBody,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         if (state.draftFacts.hasAnyFact()) {
@@ -153,8 +150,13 @@ fun MatchesScreen(
             ) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            strings.matchesEyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SevaColors.Primary,
+                        )
                         Text(strings.matchesTitle, style = MaterialTheme.typography.headlineMedium)
-                        Text(strings.matchesSubtitle, style = MaterialTheme.typography.bodyMedium)
+                        Text(strings.matchesLead, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 
@@ -175,9 +177,9 @@ fun MatchesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Confirmed Profile", style = MaterialTheme.typography.titleMedium)
+                                Text(strings.yourProfileTitle, style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    text = "Edit",
+                                    text = strings.editLabel,
                                     color = SevaColors.Primary,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clickable { vm.selectTab(AppTab.DISCOVER) },
@@ -187,12 +189,12 @@ fun MatchesScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                f.age?.let { StatusPill("Age: $it", SevaColors.SurfaceMuted, SevaColors.Ink) }
-                                f.stateCode?.let { StatusPill(ReferenceData.stateName(it), SevaColors.SurfaceMuted, SevaColors.Ink) }
-                                f.familyIncomeInr?.let { StatusPill("Income: â‚¹$it", SevaColors.SurfaceMuted, SevaColors.Ink) }
+                                f.age?.let { StatusPill("${strings.fieldAge}: $it", SevaColors.SurfaceMuted, SevaColors.Ink) }
+                                f.stateCode?.let { StatusPill(ReferenceData.stateName(it, locale), SevaColors.SurfaceMuted, SevaColors.Ink) }
+                                f.familyIncomeInr?.let { StatusPill("₹$it", SevaColors.SurfaceMuted, SevaColors.Ink) }
                                 f.occupation?.let { StatusPill(it, SevaColors.SurfaceMuted, SevaColors.Ink) }
                                 f.category?.let { StatusPill(it, SevaColors.EmeraldSoft, SevaColors.Emerald) }
-                                if (f.isStudent == true) StatusPill("Student", SevaColors.SurfaceMuted, SevaColors.Ink)
+                                if (f.isStudent == true) StatusPill(strings.fieldStudent, SevaColors.SurfaceMuted, SevaColors.Ink)
                                 f.gender?.let { StatusPill(it, SevaColors.SurfaceMuted, SevaColors.Ink) }
                                 f.socialCategory?.let { StatusPill(it, SevaColors.SurfaceMuted, SevaColors.Ink) }
                             }
@@ -215,22 +217,6 @@ fun MatchesScreen(
                             },
                         )
                     }
-                } else if (!state.questionNotice.isNullOrBlank()) {
-                    item {
-                        Surface(
-                            color = SevaColors.EmeraldSoft,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = state.questionNotice,
-                                color = SevaColors.Emerald,
-                                modifier = Modifier.padding(12.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
                 }
 
                 // Filter chips
@@ -240,11 +226,11 @@ fun MatchesScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(
-                            "all" to "All (${allResults.size})",
-                            "all_checked_conditions_met" to "Conditions Met",
-                            "needs_information" to "Needs Verification",
-                            "manual_review" to "Manual Review",
-                            "not_eligible" to "Not Eligible",
+                            "all" to "${strings.allStatuses} (${allResults.size})",
+                            "all_checked_conditions_met" to strings.verdictMet,
+                            "needs_information" to strings.verdictNeedsInfo,
+                            "manual_review" to strings.verdictManual,
+                            "not_eligible" to strings.verdictNotEligible,
                         ).forEach { (key, label) ->
                             FilterChip(
                                 selected = state.matchFilter == key,
@@ -264,7 +250,13 @@ fun MatchesScreen(
                                     .padding(vertical = 32.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(color = SevaColors.Primary)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    CircularProgressIndicator(color = SevaColors.Primary)
+                                    Text(strings.loadingMatches, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
                         }
                     }
@@ -289,11 +281,8 @@ fun MatchesScreen(
                                     modifier = Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text("No schemes in this filter", style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        "Try selecting All or update your profile details in Discover.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
+                                    Text(strings.noMatchesTitle, style = MaterialTheme.typography.titleMedium)
+                                    Text(strings.noMatchesBody, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
@@ -360,6 +349,12 @@ private fun FollowUpQuestionCard(
             if (question.answerType == "single_choice") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     question.options.forEach { option ->
+                        val label = when (option.lowercase()) {
+                            "yes", "true" -> strings.yesOption
+                            "no", "false" -> strings.noOption
+                            "not_sure" -> strings.notSureOption
+                            else -> option.replace("_", " ").replaceFirstChar { it.uppercase() }
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -371,10 +366,7 @@ private fun FollowUpQuestionCard(
                                 selected = selectedOption == option,
                                 onClick = { if (!submitting) selectedOption = option },
                             )
-                            Text(
-                                text = option.replace("_", " ").replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
+                            Text(text = label, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
@@ -387,7 +379,7 @@ private fun FollowUpQuestionCard(
                     keyboardOptions = KeyboardOptions(
                         keyboardType = if (question.answerType == "number") KeyboardType.Number else KeyboardType.Text
                     ),
-                    placeholder = { Text("Enter answer...") },
+                    placeholder = { Text(strings.answerPlaceholder) },
                     shape = RoundedCornerShape(10.dp),
                 )
             }
@@ -432,7 +424,7 @@ private fun FollowUpQuestionCard(
                     enabled = !submitting,
                     shape = RoundedCornerShape(10.dp),
                 ) {
-                    Text(strings.notSure)
+                    Text(strings.skipQuestion)
                 }
             }
         }
@@ -468,9 +460,9 @@ private fun MatchResultCard(
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    VerdictBadge(match.status)
+                    VerdictBadge(match.status, strings)
                     StatusPill(
-                        text = if (match.verificationStatus == "verified") "Verified Rules" else "Preliminary",
+                        text = if (match.verificationStatus == "verified") strings.verifiedRulesLabel else strings.preliminaryLabel,
                         containerColor = SevaColors.SurfaceMuted,
                         contentColor = SevaColors.MutedInk,
                     )
@@ -521,7 +513,7 @@ private fun MatchResultCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (expanded) "Hide conditions & steps" else "Why this match & documents",
+                            text = if (expanded) strings.hideConditions else strings.showConditions,
                             color = SevaColors.Primary,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -536,7 +528,7 @@ private fun MatchResultCard(
 
                 if (match.slug != null) {
                     Text(
-                        text = "Full record â†’",
+                        text = "${strings.fullRecordLink} →",
                         color = SevaColors.Ink,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -544,7 +536,7 @@ private fun MatchResultCard(
                     )
                 } else if (match.verificationStatus == "verified") {
                     Text(
-                        text = "Apply guidance â†’",
+                        text = "${strings.applyGuidanceLink} →",
                         color = SevaColors.Emerald,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -559,29 +551,29 @@ private fun MatchResultCard(
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
                     if (!match.documentsText.isNullOrBlank()) {
-                        Text("Documents Required", style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
+                        Text(strings.documentsHeading, style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
                         Text(match.documentsText, style = MaterialTheme.typography.bodyMedium)
                     }
                     if (!match.applicationText.isNullOrBlank()) {
-                        Text("Application Steps", style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
+                        Text(strings.applicationHeading, style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
                         Text(match.applicationText, style = MaterialTheme.typography.bodyMedium)
                     }
                     if (match.matchedRules.isNotEmpty()) {
-                        Text("Passed Conditions", style = MaterialTheme.typography.labelMedium, color = SevaColors.Emerald)
+                        Text(strings.passedLabel, style = MaterialTheme.typography.labelMedium, color = SevaColors.Emerald)
                         match.matchedRules.forEach { r ->
-                            Text("â€¢ ${r.reason}", style = MaterialTheme.typography.bodyMedium)
+                            Text("• ${r.reason}", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     if (match.unknownRules.isNotEmpty()) {
-                        Text("Needs Verification", style = MaterialTheme.typography.labelMedium, color = SevaColors.Amber)
+                        Text(strings.missingLabel, style = MaterialTheme.typography.labelMedium, color = SevaColors.Amber)
                         match.unknownRules.forEach { r ->
-                            Text("â€¢ ${r.reason}", style = MaterialTheme.typography.bodyMedium)
+                            Text("• ${r.reason}", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                     if (match.failedRules.isNotEmpty()) {
-                        Text("Not Met", style = MaterialTheme.typography.labelMedium, color = SevaColors.Crimson)
+                        Text(strings.failedLabel, style = MaterialTheme.typography.labelMedium, color = SevaColors.Crimson)
                         match.failedRules.forEach { r ->
-                            Text("â€¢ ${r.reason}", style = MaterialTheme.typography.bodyMedium)
+                            Text("• ${r.reason}", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

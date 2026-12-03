@@ -3,6 +3,7 @@
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,11 +22,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,18 +47,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.sarkarseva.app.core.AppStrings
+import androidx.compose.ui.unit.sp
+import com.sarkarseva.app.core.AppLocale
+import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.core.ReferenceData
 import com.sarkarseva.app.ui.components.DisclaimerCard
 import com.sarkarseva.app.ui.components.StatusPill
+import com.sarkarseva.app.ui.components.openExternalUrl
 import com.sarkarseva.app.ui.theme.SevaColors
 import com.sarkarseva.app.ui.viewmodel.AppTab
 import com.sarkarseva.app.ui.viewmodel.AuthUiState
-import com.sarkarseva.app.ui.viewmodel.CatalogueUiState
 import com.sarkarseva.app.ui.viewmodel.MainViewModel
 import com.sarkarseva.app.ui.viewmodel.ProfileMatchingUiState
 
@@ -65,43 +74,77 @@ import com.sarkarseva.app.ui.viewmodel.ProfileMatchingUiState
 @Composable
 fun HomeScreen(
     vm: MainViewModel,
-    strings: com.sarkarseva.app.core.LocalizedCopy,
+    locale: AppLocale,
+    strings: LocalizedCopy,
     authState: AuthUiState,
     profileState: ProfileMatchingUiState,
-    catalogueState: CatalogueUiState,
     savedCount: Int,
 ) {
+    val context = LocalContext.current
     var quickQuery by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        // 1. Exact Website HeroSection
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
                 border = BorderStroke(1.dp, SevaColors.Line),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Surface(
+                        color = Color(0xFFFFF3E8),
+                        shape = RoundedCornerShape(999.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.Shield,
+                                contentDescription = null,
+                                tint = SevaColors.Primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = strings.heroIndependence,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SevaColors.Primary,
+                            )
+                        }
+                    }
+
                     Text(
-                        text = strings.heroEyebrow,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SevaColors.Primary,
+                        text = buildAnnotatedString {
+                            append(strings.heroLead)
+                            append("\n")
+                            withStyle(
+                                SpanStyle(
+                                    color = SevaColors.Primary,
+                                    fontStyle = FontStyle.Italic,
+                                    fontFamily = FontFamily.Serif,
+                                )
+                            ) {
+                                append(strings.heroAccent)
+                            }
+                        },
+                        style = MaterialTheme.typography.headlineLarge,
                     )
+
                     Text(
-                        text = strings.heroTitle,
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Text(
-                        text = strings.heroSubtitle,
+                        text = strings.heroBody,
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Spacer(Modifier.height(4.dp))
+
                     OutlinedTextField(
                         value = quickQuery,
                         onValueChange = { quickQuery = it },
@@ -119,34 +162,50 @@ fun HomeScreen(
                             onSearch = { vm.searchCatalogueAndNavigate(query = quickQuery) }
                         ),
                     )
-                    Row(
+
+                    Button(
+                        onClick = { vm.searchCatalogueAndNavigate(query = quickQuery) },
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
                     ) {
-                        Button(
-                            onClick = { vm.searchCatalogueAndNavigate(query = quickQuery) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Primary),
+                        Text(strings.searchButton)
+                    }
+
+                    // Popular search chips matching HeroSection
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "${strings.popularLabel}:",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SevaColors.MutedInk,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(strings.searchButton)
+                            strings.popularTerms.forEach { term ->
+                                AssistChip(
+                                    onClick = { vm.searchCatalogueAndNavigate(query = term) },
+                                    label = { Text(term) },
+                                )
+                            }
                         }
-                        OutlinedButton(
-                            onClick = { vm.setAssistantOpen(true) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, SevaColors.Ink),
-                        ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(strings.assistantTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                    }
+
+                    // Website Hero action links
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HeroActionLink(strings.actionBrowse) { vm.selectTab(AppTab.BROWSE) }
+                        HeroActionLink(strings.actionFindMine) { vm.selectTab(AppTab.DISCOVER) }
+                        HeroActionLink(strings.actionAssistant) { vm.setAssistantOpen(true) }
                     }
                 }
             }
         }
 
-        // Account & Profile Sync Card
+        // 2. Account / Dashboard Sync Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
@@ -175,17 +234,15 @@ fun HomeScreen(
                             )
                             Column {
                                 Text(
-                                    text = authState.user?.name ?: "Citizen Profile",
+                                    text = authState.user?.name ?: strings.yourProfileTitle,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
-                                val subtitle = when {
-                                    profileState.hydrating -> "Restoring saved profile..."
-                                    profileState.confirmed -> "Profile confirmed â€¢ Ready for matches"
-                                    profileState.draftFacts.hasAnyFact() -> "Draft details ready to confirm"
-                                    authState.user != null -> "Signed in â€¢ Synced with account"
-                                    else -> "Sign in to sync profile across web & app"
+                                val statusText = when {
+                                    profileState.confirmed -> strings.statusConfirmed
+                                    profileState.draftFacts.hasAnyFact() -> strings.statusDraft
+                                    else -> strings.noProfileBody
                                 }
-                                Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+                                Text(statusText, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                             }
                         }
                         if (authState.user == null) {
@@ -193,7 +250,7 @@ fun HomeScreen(
                                 Text(strings.signIn)
                             }
                         } else {
-                            StatusPill("Synced", SevaColors.EmeraldSoft, SevaColors.Emerald)
+                            StatusPill(strings.statusConfirmed, SevaColors.EmeraldSoft, SevaColors.Emerald)
                         }
                     }
 
@@ -210,8 +267,6 @@ fun HomeScreen(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = SevaColors.Ink),
                         ) {
-                            Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
                             Text(
                                 if (profileState.confirmed) strings.navMatches else strings.createProfileAction,
                                 maxLines = 1,
@@ -229,83 +284,244 @@ fun HomeScreen(
             }
         }
 
-        // Category Browse Grid
+        // 3. Benefits Strip (matching BenefitsStrip.tsx)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                strings.benefits.forEach { b ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                        border = BorderStroke(1.dp, SevaColors.Line),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(b.title, style = MaterialTheme.typography.titleMedium)
+                            Text(b.text, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. How It Works (3 steps matching HowItWorks.tsx)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Explore by category",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = strings.howEyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SevaColors.Primary,
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Text(strings.howTitle, style = MaterialTheme.typography.headlineMedium)
+                Text(strings.howLead, style = MaterialTheme.typography.bodyMedium)
+
+                strings.howSteps.forEachIndexed { idx, step ->
+                    val num = (idx + 1).toString().padStart(2, '0')
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (idx == 0) vm.selectTab(AppTab.DISCOVER)
+                                else vm.selectTab(AppTab.MATCHES)
+                            },
+                        colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                        border = BorderStroke(1.dp, SevaColors.Line),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                StatusPill(
+                                    text = "${strings.howStepPrefix} $num",
+                                    containerColor = Color(0xFFFFF3E8),
+                                    contentColor = SevaColors.Primary,
+                                )
+                            }
+                            Text(step.title, style = MaterialTheme.typography.titleMedium)
+                            Text(step.text, style = MaterialTheme.typography.bodyMedium)
+                            if (idx == 0) {
+                                Surface(
+                                    color = SevaColors.CreamBg,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, SevaColors.Line),
+                                ) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text(
+                                            strings.forExample.uppercase(),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SevaColors.MutedInk,
+                                        )
+                                        Text(
+                                            "“${strings.examplePrompt}”",
+                                            fontSize = 12.sp,
+                                            fontStyle = FontStyle.Italic,
+                                            color = SevaColors.Ink,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "${step.linkOrTag} →",
+                                color = SevaColors.Primary,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Popular Categories (matching PopularCategories.tsx)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ReferenceData.catalogueCategories.take(8).forEach { cat ->
-                        AssistChip(
-                            onClick = { vm.searchCatalogueAndNavigate(query = "", category = cat) },
-                            label = { Text(cat, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(strings.categoriesTitle, style = MaterialTheme.typography.headlineMedium)
+                        Text(strings.categoriesLead, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        text = "${strings.viewAllSchemes} →",
+                        color = SevaColors.Primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { vm.searchCatalogueAndNavigate(query = "", category = null) },
+                    )
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    ReferenceData.interestCategories(locale).forEach { (key, label) ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth(0.48f)
+                                .clickable {
+                                    vm.searchCatalogueAndNavigate(query = ReferenceData.interestQueryFor(key), category = null)
+                                },
+                            colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                            border = BorderStroke(1.dp, SevaColors.Line),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(strings.categorySchemesSuffix, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. Trusted Official Sources (matching TrustedSources.tsx)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(strings.sourcesTitle, style = MaterialTheme.typography.headlineMedium)
+                Text(strings.sourcesLead, style = MaterialTheme.typography.bodyMedium)
+
+                listOf(
+                    strings.ministryAgriculture to "https://agricoop.gov.in/",
+                    strings.ministryEducation to "https://www.education.gov.in/",
+                    strings.ministryRural to "https://rural.gov.in/",
+                    "${strings.nationalPortal} (${strings.governmentOfIndia})" to "https://www.india.gov.in/",
+                ).forEach { (title, url) ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openExternalUrl(context, url) },
+                        colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                        border = BorderStroke(1.dp, SevaColors.Line),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Icon(
+                                Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                tint = SevaColors.Primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E8)),
+                    border = BorderStroke(1.dp, SevaColors.Line),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(strings.sourcesCalloutTitle, style = MaterialTheme.typography.titleMedium)
+                        Text(strings.sourcesCalloutText, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "${strings.sourcesCalloutLink} →",
+                            color = SevaColors.Primary,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { vm.selectTab(AppTab.DISCOVER) },
                         )
                     }
                 }
             }
         }
 
-        // Featured Live Schemes Preview
-        if (catalogueState.items.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Featured live schemes (${catalogueState.total})",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Surface(
-                            modifier = Modifier.clickable { vm.selectTab(AppTab.BROWSE) },
-                            color = Color.Transparent,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("See all", color = SevaColors.Primary, fontWeight = FontWeight.SemiBold)
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = SevaColors.Primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    }
+        // 7. Application Guidance (matching ApplicationGuidance.tsx)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    strings.guidanceEyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SevaColors.Primary,
+                )
+                Text(strings.guidanceTitle, style = MaterialTheme.typography.headlineMedium)
+                Text(strings.guidanceLead, style = MaterialTheme.typography.bodyMedium)
 
-                    catalogueState.items.take(3).forEach { item ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { vm.openSchemeDetail(item.slug) },
-                            colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
-                            border = BorderStroke(1.dp, SevaColors.Line),
-                            shape = RoundedCornerShape(14.dp),
+                strings.guidanceSteps.forEachIndexed { idx, step ->
+                    val stepNum = (idx + 1).toString().padStart(2, '0')
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                        border = BorderStroke(1.dp, SevaColors.Line),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    StatusPill(
-                                        text = item.governmentLevel.replaceFirstChar { it.uppercase() },
-                                        containerColor = SevaColors.SurfaceMuted,
-                                        contentColor = SevaColors.Ink,
-                                    )
-                                    StatusPill(
-                                        text = item.category,
-                                        containerColor = SevaColors.EmeraldSoft,
-                                        contentColor = SevaColors.Emerald,
-                                    )
-                                }
-                                Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(item.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            StatusPill(
+                                text = stepNum,
+                                containerColor = Color(0xFFFFF3E8),
+                                contentColor = SevaColors.Primary,
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(step.title, style = MaterialTheme.typography.titleMedium)
+                                Text(step.text, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -315,6 +531,31 @@ fun HomeScreen(
 
         item {
             DisclaimerCard(strings.disclaimer)
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun HeroActionLink(label: String, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        color = Color.Transparent,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                color = SevaColors.Primary,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = SevaColors.Primary,
+                modifier = Modifier.size(14.dp),
+            )
         }
     }
 }

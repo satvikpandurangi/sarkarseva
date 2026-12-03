@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.domain.model.CatalogueDetail
 import com.sarkarseva.app.domain.model.CatalogueSummary
@@ -45,6 +46,7 @@ import com.sarkarseva.app.ui.viewmodel.MainViewModel
 @Composable
 fun SchemeDetailScreen(
     vm: MainViewModel,
+    locale: AppLocale,
     strings: LocalizedCopy,
     detail: CatalogueDetail?,
     loading: Boolean,
@@ -55,11 +57,11 @@ fun SchemeDetailScreen(
         containerColor = SevaColors.CreamBg,
         topBar = {
             TopAppBar(
-                title = { Text("Scheme Details", maxLines = 1) },
+                title = { Text(strings.schemeDetailsTitle, maxLines = 1) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SevaColors.SurfaceWhite),
                 navigationIcon = {
                     IconButton(onClick = { vm.closeSchemeDetail() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.backLabel)
                     }
                 },
                 actions = {
@@ -95,7 +97,13 @@ fun SchemeDetailScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = SevaColors.Primary)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator(color = SevaColors.Primary)
+                        Text(strings.loadingSchemes, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             error != null || detail == null -> {
@@ -105,10 +113,11 @@ fun SchemeDetailScreen(
                         .padding(padding)
                         .padding(16.dp),
                 ) {
-                    Text(error ?: "Scheme could not be loaded.", color = SevaColors.Crimson)
+                    Text(error ?: strings.unavailableText, color = SevaColors.Crimson)
                 }
             }
             else -> {
+                val levelLabel = if (detail.governmentLevel == "central") strings.central else strings.state
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -119,7 +128,7 @@ fun SchemeDetailScreen(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatusPill(
-                            text = detail.governmentLevel.replaceFirstChar { it.uppercase() },
+                            text = levelLabel,
                             containerColor = SevaColors.SurfaceMuted,
                             contentColor = SevaColors.Ink,
                         )
@@ -127,6 +136,11 @@ fun SchemeDetailScreen(
                             text = detail.category,
                             containerColor = SevaColors.EmeraldSoft,
                             contentColor = SevaColors.Emerald,
+                        )
+                        StatusPill(
+                            text = strings.unverifiedBadge,
+                            containerColor = SevaColors.AmberSoft,
+                            contentColor = SevaColors.Amber,
                         )
                     }
 
@@ -139,21 +153,21 @@ fun SchemeDetailScreen(
                         portalButtonLabel = strings.openOfficialPortal,
                     )
 
-                    DetailSectionCard("Summary", detail.summary)
+                    DetailSectionCard(strings.overviewHeading, detail.summary)
                     if (detail.benefits.isNotBlank()) {
-                        DetailSectionCard("Benefits", detail.benefits)
+                        DetailSectionCard(strings.benefitsHeading, detail.benefits)
                     }
                     if (detail.eligibility.isNotBlank()) {
-                        DetailSectionCard("Eligibility Criteria", detail.eligibility)
+                        DetailSectionCard(strings.eligibilityHeading, detail.eligibility)
                     }
                     if (detail.documents.isNotBlank()) {
-                        DetailSectionCard("Documents Required", detail.documents)
+                        DetailSectionCard(strings.documentsHeading, detail.documents)
                     }
                     if (detail.application.isNotBlank()) {
-                        DetailSectionCard("How to Apply", detail.application)
+                        DetailSectionCard(strings.applicationHeading, detail.application)
                     }
 
-                    DisclaimerCard(detail.notice.ifBlank { strings.disclaimer })
+                    DisclaimerCard(strings.disclaimer)
                     Spacer(Modifier.height(12.dp))
                 }
             }

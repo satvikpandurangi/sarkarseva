@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.core.ReferenceData
 import com.sarkarseva.app.domain.model.SavedSchemeItem
@@ -56,20 +58,26 @@ import com.sarkarseva.app.ui.viewmodel.MainViewModel
 @Composable
 fun BrowseScreen(
     vm: MainViewModel,
+    locale: AppLocale,
     strings: LocalizedCopy,
     state: CatalogueUiState,
     savedSchemes: List<SavedSchemeItem>,
 ) {
-    val allCategories = (state.categories.ifEmpty { ReferenceData.catalogueCategories })
+    val allCategories = state.categories.ifEmpty { ReferenceData.catalogueCategories }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(strings.browseAllTitle, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                strings.browseEyebrow.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = SevaColors.Primary,
+            )
+            Text(strings.browseTitle, style = MaterialTheme.typography.headlineMedium)
 
             OutlinedTextField(
                 value = state.query,
@@ -79,11 +87,8 @@ fun BrowseScreen(
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.query.isNotBlank()) {
-                        IconButton(onClick = {
-                            vm.updateSearchQuery("")
-                            vm.loadCatalogue(reset = true)
-                        }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        IconButton(onClick = { vm.clearCatalogueFilters() }) {
+                            Icon(Icons.Filled.Close, contentDescription = strings.clearFilters)
                         }
                     }
                 },
@@ -103,7 +108,11 @@ fun BrowseScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                listOf(null to "All Levels", "central" to "Central", "state" to "State").forEach { (level, label) ->
+                listOf(
+                    null to strings.allLevels,
+                    "central" to strings.central,
+                    "state" to strings.state,
+                ).forEach { (level, label) ->
                     FilterChip(
                         selected = state.selectedLevel == level,
                         onClick = { vm.applyCategoryAndLevel(state.selectedCategory, level) },
@@ -128,7 +137,7 @@ fun BrowseScreen(
                 FilterChip(
                     selected = state.selectedCategory == null,
                     onClick = { vm.applyCategoryAndLevel(null, state.selectedLevel) },
-                    label = { Text("All Categories") },
+                    label = { Text(strings.allCategories) },
                 )
                 allCategories.forEach { cat ->
                     FilterChip(
@@ -137,23 +146,36 @@ fun BrowseScreen(
                             val next = if (state.selectedCategory == cat) null else cat
                             vm.applyCategoryAndLevel(next, state.selectedLevel)
                         },
-                        label = { Text(cat) },
+                        label = { Text(ReferenceData.translateCatalogueCategory(cat, locale)) },
                     )
                 }
             }
 
-            if (!state.loading && state.error == null) {
+            if (state.loading || state.loadingMore) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = SevaColors.Primary,
+                )
+            }
+
+            if (state.items.isNotEmpty() || !state.loading) {
                 Text(
-                    text = "Showing ${state.items.size} of ${state.total} schemes",
+                    text = "${strings.pageShowing} ${state.items.size} / ${state.total} ${strings.resultsCountPrefix}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
             }
         }
 
-        if (state.loading) {
+        if (state.loading && state.items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = SevaColors.Primary)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(color = SevaColors.Primary)
+                    Text(strings.loadingSchemes, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         } else if (state.error != null && state.items.isEmpty()) {
             Box(Modifier.padding(16.dp)) {
@@ -163,6 +185,26 @@ fun BrowseScreen(
                     onRetry = { vm.loadCatalogue(reset = true) },
                 )
             }
+        } else if (state.items.isEmpty()) {
+            Box(Modifier.padding(16.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
+                    border = BorderStroke(1.dp, SevaColors.Line),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(strings.emptyTitle, style = MaterialTheme.typography.titleMedium)
+                        Text(strings.emptySubtitle, style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(onClick = { vm.clearCatalogueFilters() }) {
+                            Text(strings.clearFilters)
+                        }
+                    }
+                }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -171,6 +213,7 @@ fun BrowseScreen(
             ) {
                 items(state.items, key = { it.slug }) { item ->
                     val isSaved = savedSchemes.any { it.slug == item.slug }
+                    val levelLabel = if (item.governmentLevel == "central") strings.central else strings.state
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -192,7 +235,7 @@ fun BrowseScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     StatusPill(
-                                        text = item.governmentLevel.replaceFirstChar { it.uppercase() },
+                                        text = levelLabel,
                                         containerColor = SevaColors.SurfaceMuted,
                                         contentColor = SevaColors.Ink,
                                     )
@@ -208,10 +251,7 @@ fun BrowseScreen(
                                 )
                             }
 
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                            Text(item.name, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 text = item.summary,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -230,23 +270,15 @@ fun BrowseScreen(
 
                 if (state.hasMore) {
                     item {
-                        Box(
+                        OutlinedButton(
+                            onClick = { vm.loadCatalogue(reset = false) },
+                            enabled = !state.loadingMore,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
+                            shape = RoundedCornerShape(12.dp),
                         ) {
-                            if (state.loadingMore) {
-                                CircularProgressIndicator(color = SevaColors.Primary)
-                            } else {
-                                OutlinedButton(
-                                    onClick = { vm.loadCatalogue(reset = false) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                ) {
-                                    Text("Load more schemes")
-                                }
-                            }
+                            Text(if (state.loadingMore) strings.loadingSchemes else "${strings.next} →")
                         }
                     }
                 }

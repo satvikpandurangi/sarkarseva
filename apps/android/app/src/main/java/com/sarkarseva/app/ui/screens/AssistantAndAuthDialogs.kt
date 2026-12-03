@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -79,10 +80,10 @@ fun AssistantSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(strings.assistantTitle, style = MaterialTheme.typography.headlineMedium)
-                    Text(strings.assistantSubtitle, style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.assistantLead, style = MaterialTheme.typography.bodyMedium)
                 }
                 IconButton(onClick = { vm.setAssistantOpen(false) }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close assistant")
+                    Icon(Icons.Filled.Close, contentDescription = strings.closeLabel)
                 }
             }
 
@@ -90,11 +91,7 @@ fun AssistantSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                listOf(
-                    "Scholarship for female college students",
-                    "Farmer PM-KISAN crop support",
-                    "Housing subsidy for low income",
-                ).forEach { sample ->
+                strings.assistantExamples.forEach { sample ->
                     AssistChip(
                         onClick = { vm.askAssistant(sample) },
                         label = { Text(sample) },
@@ -106,6 +103,7 @@ fun AssistantSheet(
                 value = state.question,
                 onValueChange = { vm.updateAssistantQuestion(it) },
                 modifier = Modifier.fillMaxWidth(),
+                label = { Text(strings.assistantQuestionLabel) },
                 placeholder = { Text(strings.assistantPlaceholder) },
                 minLines = 2,
                 shape = RoundedCornerShape(12.dp),
@@ -121,7 +119,7 @@ fun AssistantSheet(
                 if (state.loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = androidx.compose.ui.graphics.Color.White,
+                        color = Color.White,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -144,6 +142,9 @@ fun AssistantSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(res.answer, style = MaterialTheme.typography.bodyLarge)
+                        if (res.sources.isNotEmpty()) {
+                            Text(strings.passagesTitle, style = MaterialTheme.typography.labelMedium, color = SevaColors.Primary)
+                        }
                         res.sources.forEach { src ->
                             Card(
                                 modifier = Modifier
@@ -170,9 +171,7 @@ fun AssistantSheet(
                                 }
                             }
                         }
-                        if (res.notice.isNotBlank()) {
-                            DisclaimerCard(res.notice)
-                        }
+                        DisclaimerCard(strings.disclaimer)
                     }
                 }
             }
@@ -199,13 +198,10 @@ fun AccountAuthDialog(
             ) {
                 val user = state.user
                 if (user != null) {
-                    Text("Citizen Account", style = MaterialTheme.typography.headlineMedium)
+                    Text(strings.accountTitle, style = MaterialTheme.typography.headlineMedium)
                     Text(user.name, style = MaterialTheme.typography.titleMedium)
                     Text(user.email, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Your profile is synced with SarkarSeva's PostgreSQL account database across web and Android.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Text(strings.accountSyncedNote, style = MaterialTheme.typography.bodyMedium)
                     Button(
                         onClick = {
                             vm.signOut()
@@ -222,7 +218,7 @@ fun AccountAuthDialog(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text("Close")
+                        Text(strings.closeLabel)
                     }
                 } else {
                     var selectedTab by remember { mutableIntStateOf(0) }
@@ -248,7 +244,7 @@ fun AccountAuthDialog(
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = { Text("Full Name") },
+                            label = { Text(strings.fullNameLabel) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
@@ -257,7 +253,7 @@ fun AccountAuthDialog(
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("Email") },
+                        label = { Text(strings.emailLabel) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -265,7 +261,7 @@ fun AccountAuthDialog(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password") },
+                        label = { Text(strings.passwordLabel) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
@@ -275,7 +271,7 @@ fun AccountAuthDialog(
                         OutlinedTextField(
                             value = confirmPassword,
                             onValueChange = { confirmPassword = it },
-                            label = { Text("Confirm Password") },
+                            label = { Text(strings.confirmPasswordLabel) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth(),
@@ -300,7 +296,7 @@ fun AccountAuthDialog(
                         if (state.busy) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = androidx.compose.ui.graphics.Color.White,
+                                color = Color.White,
                                 strokeWidth = 2.dp,
                             )
                         } else {
@@ -338,20 +334,20 @@ fun GuidanceDialog(
                     portalButtonLabel = strings.openOfficialPortal,
                 )
                 if (guidance.documents.isNotEmpty()) {
-                    Text("Documents Checklist", style = MaterialTheme.typography.titleMedium, color = SevaColors.Primary)
+                    Text(strings.guidanceChecklist, style = MaterialTheme.typography.titleMedium, color = SevaColors.Primary)
                     guidance.documents.forEach { doc ->
-                        Text("â€¢ ${doc.name} (${doc.status})", style = MaterialTheme.typography.bodyMedium)
+                        Text("• ${doc.name} (${doc.status})", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 if (guidance.steps.isNotEmpty()) {
-                    Text("Application Steps", style = MaterialTheme.typography.titleMedium, color = SevaColors.Primary)
+                    Text(strings.guidanceStepsHeading, style = MaterialTheme.typography.titleMedium, color = SevaColors.Primary)
                     guidance.steps.forEach { step ->
                         Text("${step.stepNumber}. ${step.instruction}", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 DisclaimerCard(guidance.disclaimer.ifBlank { strings.disclaimer })
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                    Text("Close", fontWeight = FontWeight.SemiBold)
+                    Text(strings.closeLabel, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

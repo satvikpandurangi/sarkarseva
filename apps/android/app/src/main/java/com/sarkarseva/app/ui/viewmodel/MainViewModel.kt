@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.sarkarseva.app.core.AppLocale
+import com.sarkarseva.app.data.remote.ApiHttpClient
 import com.sarkarseva.app.di.AppContainer
 import com.sarkarseva.app.domain.model.AppCapabilities
 import com.sarkarseva.app.domain.model.AssistantResponse
 import com.sarkarseva.app.domain.model.CatalogueDetail
+import com.sarkarseva.app.domain.model.CatalogueListing
 import com.sarkarseva.app.domain.model.CatalogueSummary
 import com.sarkarseva.app.domain.model.GuidanceResponse
 import com.sarkarseva.app.domain.model.MatchesResponse
@@ -17,6 +19,7 @@ import com.sarkarseva.app.domain.model.ProfileSession
 import com.sarkarseva.app.domain.model.SavedSchemeItem
 import com.sarkarseva.app.domain.model.SchemeMatch
 import com.sarkarseva.app.domain.model.UserAccount
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
 
 enum class AppTab {
     HOME,
@@ -95,6 +99,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     private val schemeRepo = container.schemeRepository
     private val matchingRepo = container.matchingRepository
     private val savedRepo = container.savedSchemesRepository
+    private val json = ApiHttpClient.defaultJson
+
+    private val catalogueCache = mutableMapOf<String, CatalogueListing>()
+    private var catalogueJob: Job? = null
+    private var matchesJob: Job? = null
 
     private val _locale = MutableStateFlow(
         AppLocale.fromCode(container.prefs.getString(KEY_LOCALE, "en"))
@@ -126,8 +135,36 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
+        preloadCachedCatalogue(_locale.value.code)
         restoreUserAndWarmUp()
         loadCatalogue(reset = true)
+    }
+
+    private fun cacheKey(
+        lang: String,
+        query: String,
+        category: String?,
+        level: String?,
+        offset: Int,
+    ): String = "$lang|${category.orEmpty()}|${level.orEmpty()}|${query.trim()}|$offset"
+
+    private fun preloadCachedCatalogue(lang: String) {
+        val raw = container.prefs.getString("$KEY_CATALOGUE_CACHE_PREFIX$lang", null) ?: return
+        runCatching { json.decodeFromString<CatalogueListing>(raw) }.onSuccess { cached ->
+            if (cached.items.isNotEmpty()) {
+                catalogueCache[cacheKey(lang, "", null, null, 0)] = cached
+                _catalogueState.update { cur ->
+                    if (cur.items.isEmpty()) {
+                        cur.copy(
+                            items = cached.items,
+                            total = cached.total,
+                            categories = cached.categories,
+                            notice = cached.notice,
+                        )
+                    } else cur
+                }
+            }
+        }
     }
 
     private fun restoreUserAndWarmUp() {
@@ -180,6 +217,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun selectTab(tab: AppTab) {
         _currentTab.value = tab
+        if (tab == AppTab.BROWSE && _catalogueState.value.items.isEmpty() && !_catalogueState.value.loading) {
+            loadCatalogue(reset = true)
+        }
     }
 
     fun setAssistantOpen(open: Boolean) {
@@ -190,6 +230,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         if (_locale.value == newLocale) return
         _locale.value = newLocale
         container.prefs.edit().putString(KEY_LOCALE, newLocale.code).apply()
+        preloadCachedCatalogue(newLocale.code)
         loadCatalogue(reset = true)
         val detail = _catalogueState.value.activeDetail
         if (detail != null) {
@@ -199,7 +240,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val activeSession = state.session
         val confirmedFacts = state.confirmedFacts
         if (state.confirmed && activeSession != null && confirmedFacts != null) {
-            viewModelScope.launch {
+            matchesJob?.cancel()
+            matchesJob = viewModelScope.launch {
                 runMatching(activeSession.sessionId, confirmedFacts)
             }
         }
@@ -274,7 +316,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    // --- Catalogue & Browse ---
+    // --- Catalogue & Browse (Small fast batches of 8 + caching) ---
 
     fun updateSearchQuery(q: String) {
         _catalogueState.update { it.copy(query = q) }
@@ -282,6 +324,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun applyCategoryAndLevel(category: String?, level: String?) {
         _catalogueState.update { it.copy(selectedCategory = category, selectedLevel = level) }
+        loadCatalogue(reset = true)
+    }
+
+    fun clearCatalogueFilters() {
+        _catalogueState.update {
+            it.copy(query = "", selectedCategory = null, selectedLevel = null)
+        }
         loadCatalogue(reset = true)
     }
 
@@ -299,10 +348,28 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun loadCatalogue(reset: Boolean) {
         val snapshot = _catalogueState.value
         val offset = if (reset) 0 else snapshot.items.size
-        viewModelScope.launch {
+        val lang = _locale.value.code
+        val key = cacheKey(lang, snapshot.query, snapshot.selectedCategory, snapshot.selectedLevel, offset)
+
+        val cached = catalogueCache[key]
+        if (cached != null && reset) {
+            _catalogueState.update { cur ->
+                cur.copy(
+                    items = cached.items,
+                    total = cached.total,
+                    categories = cached.categories.ifEmpty { cur.categories },
+                    notice = cached.notice,
+                    loading = false,
+                    error = null,
+                )
+            }
+        }
+
+        catalogueJob?.cancel()
+        catalogueJob = viewModelScope.launch {
             _catalogueState.update {
                 it.copy(
-                    loading = reset,
+                    loading = reset && cached == null,
                     loadingMore = !reset,
                     error = null,
                 )
@@ -312,9 +379,19 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
                 category = snapshot.selectedCategory,
                 governmentLevel = snapshot.selectedLevel,
                 offset = offset,
-                limit = 20,
-                lang = _locale.value.code,
+                limit = CATALOGUE_PAGE_SIZE,
+                lang = lang,
             ).onSuccess { listing ->
+                catalogueCache[key] = listing
+                if (offset == 0 && snapshot.query.isBlank() &&
+                    snapshot.selectedCategory == null && snapshot.selectedLevel == null
+                ) {
+                    runCatching {
+                        container.prefs.edit()
+                            .putString("$KEY_CATALOGUE_CACHE_PREFIX$lang", json.encodeToString(listing))
+                            .apply()
+                    }
+                }
                 _catalogueState.update { cur ->
                     val merged = if (reset) listing.items else (cur.items + listing.items).distinctBy { it.slug }
                     cur.copy(
@@ -405,7 +482,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun confirmProfileAndMatch(navigateToMatches: Boolean = true) {
         val facts = _profileState.value.draftFacts
-        viewModelScope.launch {
+        matchesJob?.cancel()
+        matchesJob = viewModelScope.launch {
             _profileState.update {
                 it.copy(
                     confirming = true,
@@ -448,7 +526,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         val state = _profileState.value
         val sessionId = state.session?.sessionId ?: return
         val facts = state.confirmedFacts ?: state.draftFacts
-        viewModelScope.launch {
+        matchesJob?.cancel()
+        matchesJob = viewModelScope.launch {
             runMatching(sessionId, facts)
         }
     }
@@ -459,7 +538,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             sessionId = sessionId,
             facts = facts,
             lang = _locale.value.code,
-            limit = 15,
+            limit = MATCHES_PAGE_SIZE,
         )
         result.onSuccess { response ->
             _profileState.update {
@@ -482,7 +561,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
                         sessionId = refreshed.sessionId,
                         facts = facts,
                         lang = _locale.value.code,
-                        limit = 15,
+                        limit = MATCHES_PAGE_SIZE,
                     )
                     retryRes.onSuccess { response ->
                         _profileState.update {
@@ -540,14 +619,14 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
                         sessionId = sessionId,
                         facts = updatedFacts,
                         lang = _locale.value.code,
-                        limit = 15,
+                        limit = MATCHES_PAGE_SIZE,
                     ).onSuccess { nextMatches ->
                         val nextCount = nextMatches.results
                             .count { it.status == "all_checked_conditions_met" }
                         val notice = if (nextCount > previousCount) {
-                            "Answer saved â€” $nextCount schemes now meet all checked conditions."
+                            "✓ $nextCount"
                         } else {
-                            "Answer saved and shortlist updated."
+                            "✓"
                         }
                         _profileState.update {
                             it.copy(
@@ -709,6 +788,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     companion object {
         private const val KEY_LOCALE = "sarkarseva_locale"
+        private const val KEY_CATALOGUE_CACHE_PREFIX = "sarkarseva_catalogue_cache_"
+        private const val CATALOGUE_PAGE_SIZE = 8
+        private const val MATCHES_PAGE_SIZE = 5
 
         fun factory(container: AppContainer): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

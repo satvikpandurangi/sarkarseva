@@ -5,10 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -34,16 +31,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.AppStrings
-import com.sarkarseva.app.ui.components.BrandMarkBox
+import com.sarkarseva.app.ui.components.BrandHeader
 import com.sarkarseva.app.ui.screens.AccountAuthDialog
 import com.sarkarseva.app.ui.screens.AssistantSheet
 import com.sarkarseva.app.ui.screens.BrowseScreen
@@ -88,6 +83,7 @@ fun SarkarSevaRoot(vm: MainViewModel) {
         BackHandler { vm.closeSchemeDetail() }
         SchemeDetailScreen(
             vm = vm,
+            locale = locale,
             strings = strings,
             detail = catalogueState.activeDetail,
             loading = catalogueState.detailLoading,
@@ -100,17 +96,7 @@ fun SarkarSevaRoot(vm: MainViewModel) {
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = SevaColors.SurfaceWhite),
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BrandMarkBox()
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = "SarkarSeva",
-                                fontWeight = FontWeight.Bold,
-                                color = SevaColors.Ink,
-                            )
-                        }
-                    },
+                    title = { BrandHeader(strings.brandTagline) },
                     actions = {
                         var langMenu by remember { mutableStateOf(false) }
                         Box {
@@ -136,7 +122,7 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                         IconButton(onClick = { vm.setAuthDialogVisible(true) }) {
                             Icon(
                                 imageVector = Icons.Filled.AccountCircle,
-                                contentDescription = "Account",
+                                contentDescription = strings.accountTitle,
                                 tint = if (authState.user != null) SevaColors.Emerald else SevaColors.Ink,
                             )
                         }
@@ -158,31 +144,31 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                         selected = currentTab == AppTab.HOME,
                         onClick = { vm.selectTab(AppTab.HOME) },
                         icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                        label = { Text(strings.navHome, maxLines = 1) },
+                        label = { Text(strings.navHome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.BROWSE,
                         onClick = { vm.selectTab(AppTab.BROWSE) },
                         icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        label = { Text(strings.navBrowse, maxLines = 1) },
+                        label = { Text(strings.navBrowse, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.DISCOVER,
                         onClick = { vm.selectTab(AppTab.DISCOVER) },
                         icon = { Icon(Icons.Filled.Tune, contentDescription = null) },
-                        label = { Text(strings.navDiscover, maxLines = 1) },
+                        label = { Text(strings.navDiscover, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.MATCHES,
                         onClick = { vm.selectTab(AppTab.MATCHES) },
                         icon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
-                        label = { Text(strings.navMatches, maxLines = 1) },
+                        label = { Text(strings.navMatches, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                     NavigationBarItem(
                         selected = currentTab == AppTab.SAVED,
                         onClick = { vm.selectTab(AppTab.SAVED) },
                         icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
-                        label = { Text(strings.navSaved, maxLines = 1) },
+                        label = { Text(strings.navSaved, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             },
@@ -191,14 +177,15 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                 when (currentTab) {
                     AppTab.HOME -> HomeScreen(
                         vm = vm,
+                        locale = locale,
                         strings = strings,
                         authState = authState,
                         profileState = profileState,
-                        catalogueState = catalogueState,
                         savedCount = savedSchemes.size,
                     )
                     AppTab.BROWSE -> BrowseScreen(
                         vm = vm,
+                        locale = locale,
                         strings = strings,
                         state = catalogueState,
                         savedSchemes = savedSchemes,
@@ -211,12 +198,14 @@ fun SarkarSevaRoot(vm: MainViewModel) {
                     )
                     AppTab.MATCHES -> MatchesScreen(
                         vm = vm,
+                        locale = locale,
                         strings = strings,
                         state = profileState,
                         savedSchemes = savedSchemes,
                     )
                     AppTab.SAVED -> SavedScreen(
                         vm = vm,
+                        locale = locale,
                         strings = strings,
                         savedSchemes = savedSchemes,
                     )

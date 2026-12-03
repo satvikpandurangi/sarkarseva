@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sarkarseva.app.core.AppLocale
 import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.domain.model.SavedSchemeItem
 import com.sarkarseva.app.ui.components.OfficialLinksRow
@@ -38,6 +39,7 @@ import com.sarkarseva.app.ui.viewmodel.MainViewModel
 @Composable
 fun SavedScreen(
     vm: MainViewModel,
+    locale: AppLocale,
     strings: LocalizedCopy,
     savedSchemes: List<SavedSchemeItem>,
 ) {
@@ -64,7 +66,7 @@ fun SavedScreen(
                         onClick = { vm.selectTab(AppTab.BROWSE) },
                         shape = RoundedCornerShape(10.dp),
                     ) {
-                        Text(strings.browseAllTitle)
+                        Text(strings.actionBrowse)
                     }
                 }
             }
@@ -78,10 +80,14 @@ fun SavedScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("${strings.savedTitle} (${savedSchemes.size})", style = MaterialTheme.typography.headlineMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("${strings.savedTitle} (${savedSchemes.size})", style = MaterialTheme.typography.headlineMedium)
+                Text(strings.savedSubtitle, style = MaterialTheme.typography.bodyMedium)
+            }
         }
 
         items(savedSchemes, key = { it.slug }) { item ->
+            val levelLabel = if (item.governmentLevel == "central") strings.central else strings.state
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,7 +113,7 @@ fun SavedScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             StatusPill(
-                                text = item.governmentLevel.replaceFirstChar { it.uppercase() },
+                                text = levelLabel,
                                 containerColor = SevaColors.SurfaceMuted,
                                 contentColor = SevaColors.Ink,
                             )
@@ -122,7 +128,7 @@ fun SavedScreen(
                         IconButton(onClick = { vm.removeSaved(item.slug) }) {
                             Icon(
                                 Icons.Filled.BookmarkRemove,
-                                contentDescription = "Remove saved scheme",
+                                contentDescription = strings.removeLabel,
                                 tint = SevaColors.Crimson,
                             )
                         }

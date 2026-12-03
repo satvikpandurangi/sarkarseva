@@ -6,6 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,13 +42,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sarkarseva.app.core.LocalizedCopy
 import com.sarkarseva.app.ui.theme.SevaColors
+import kotlin.math.cos
+import kotlin.math.sin
 
 fun openExternalUrl(context: Context, rawUrl: String) {
     val cleanUrl = rawUrl.trim()
@@ -95,12 +108,16 @@ fun StatusPill(
 }
 
 @Composable
-fun VerdictBadge(status: String, modifier: Modifier = Modifier) {
+fun VerdictBadge(
+    status: String,
+    strings: LocalizedCopy,
+    modifier: Modifier = Modifier,
+) {
     val (label, bg, fg) = when (status) {
-        "all_checked_conditions_met" -> Triple("Conditions Met", SevaColors.EmeraldSoft, SevaColors.Emerald)
-        "needs_information" -> Triple("Needs Verification", SevaColors.AmberSoft, SevaColors.Amber)
-        "not_eligible" -> Triple("Not Eligible", SevaColors.CrimsonSoft, SevaColors.Crimson)
-        else -> Triple("Manual Review", SevaColors.SlateSoft, SevaColors.Slate)
+        "all_checked_conditions_met" -> Triple(strings.verdictMet, SevaColors.EmeraldSoft, SevaColors.Emerald)
+        "needs_information" -> Triple(strings.verdictNeedsInfo, SevaColors.AmberSoft, SevaColors.Amber)
+        "not_eligible" -> Triple(strings.verdictNotEligible, SevaColors.CrimsonSoft, SevaColors.Crimson)
+        else -> Triple(strings.verdictManual, SevaColors.SlateSoft, SevaColors.Slate)
     }
     StatusPill(text = label, containerColor = bg, contentColor = fg, modifier = modifier)
 }
@@ -114,7 +131,7 @@ fun SaveIconButton(
     IconButton(onClick = onToggle, modifier = modifier) {
         Icon(
             imageVector = if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-            contentDescription = if (saved) "Remove bookmark" else "Save scheme",
+            contentDescription = null,
             tint = if (saved) SevaColors.Primary else SevaColors.MutedInk,
         )
     }
@@ -261,19 +278,94 @@ fun DisclaimerCard(
     }
 }
 
+/** Exact replica of Brand.tsx's 12-spoke #FF8A32 Ashoka-wheel icon on #1A1A2E. */
 @Composable
 fun BrandMarkBox(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(34.dp)
-            .background(SevaColors.Ink, RoundedCornerShape(9.dp)),
+            .size(36.dp)
+            .background(SevaColors.Ink, RoundedCornerShape(10.dp))
+            .padding(5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = "S",
-            color = SevaColors.Accent,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
-        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val wheelColor = Color(0xFFFF8A32)
+            val strokePx = size.minDimension * 0.085f
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val outerR = size.minDimension * 0.42f
+            val innerR = size.minDimension * 0.11f
+
+            drawCircle(
+                color = wheelColor,
+                radius = outerR,
+                center = Offset(cx, cy),
+                style = Stroke(width = strokePx),
+            )
+            drawCircle(
+                color = wheelColor,
+                radius = innerR,
+                center = Offset(cx, cy),
+                style = Stroke(width = strokePx),
+            )
+            for (i in 0 until 12) {
+                val rad = Math.toRadians((i * 30).toDouble())
+                val startX = cx + (innerR * sin(rad)).toFloat()
+                val startY = cy - (innerR * cos(rad)).toFloat()
+                val endX = cx + (outerR * sin(rad)).toFloat()
+                val endY = cy - (outerR * cos(rad)).toFloat()
+                drawLine(
+                    color = wheelColor,
+                    start = Offset(startX, startY),
+                    end = Offset(endX, endY),
+                    strokeWidth = strokePx * 0.9f,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun BrandHeader(tagline: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BrandMarkBox()
+        Column {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            color = SevaColors.Ink,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                        )
+                    ) {
+                        append("Sarkar")
+                    }
+                    withStyle(
+                        SpanStyle(
+                            color = SevaColors.Primary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic,
+                            fontSize = 19.sp,
+                        )
+                    ) {
+                        append("Seva")
+                    }
+                },
+                maxLines = 1,
+            )
+            Text(
+                text = tagline,
+                fontSize = 10.sp,
+                color = SevaColors.MutedInk,
+                maxLines = 1,
+            )
+        }
     }
 }

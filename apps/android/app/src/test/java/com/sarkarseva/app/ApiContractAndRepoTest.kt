@@ -53,8 +53,12 @@ class ApiContractAndRepoTest {
     @Test
     fun `localization switches copy cleanly for EN HI and KN`() {
         assertEquals("Matches", AppStrings.forLocale(AppLocale.EN).navMatches)
-        assertEquals("à¤¸à¥à¤à¤¾à¤µ", AppStrings.forLocale(AppLocale.HI).navMatches)
-        assertEquals("à²¹à³Šà²‚à²¦à²¾à²£à²¿à²•à³†", AppStrings.forLocale(AppLocale.KN).navMatches)
+        assertEquals("मिलान", AppStrings.forLocale(AppLocale.HI).navMatches)
+        assertEquals("ಹೊಂದಾಣಿಕೆ", AppStrings.forLocale(AppLocale.KN).navMatches)
+        assertEquals("शिक्षा और अध्ययन", ReferenceData.translateCatalogueCategory("Education & Learning", AppLocale.HI))
+        assertEquals("ಶಿಕ್ಷಣ ಮತ್ತು ಕಲಿಕೆ", ReferenceData.translateCatalogueCategory("Education & Learning", AppLocale.KN))
+        assertEquals("महाराष्ट्र", ReferenceData.stateName("MH", AppLocale.HI))
+        assertEquals("ಕರ್ನಾಟಕ", ReferenceData.stateName("KA", AppLocale.KN))
     }
 
     @Test
@@ -79,7 +83,7 @@ class ApiContractAndRepoTest {
                       ],
                       "total": 3397,
                       "offset": 0,
-                      "limit": 20,
+                      "limit": 8,
                       "categories": ["Education & Learning"],
                       "notice": "Verify on official portal."
                     }

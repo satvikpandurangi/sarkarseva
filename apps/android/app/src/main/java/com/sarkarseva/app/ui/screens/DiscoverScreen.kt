@@ -55,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -97,12 +98,17 @@ fun DiscoverScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    strings.discoverEyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SevaColors.Primary,
+                )
                 Text(strings.discoverTitle, style = MaterialTheme.typography.headlineMedium)
                 Text(strings.discoverLead, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
-        // Natural-language AI extraction card
+        // Natural-language AI extraction card (01)
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = SevaColors.SurfaceWhite),
@@ -118,7 +124,10 @@ fun DiscoverScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(strings.describeLabel, style = MaterialTheme.typography.titleMedium)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.profileTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(strings.profileLead, style = MaterialTheme.typography.bodyMedium)
+                        }
                         IconButton(onClick = {
                             val langTag = when (locale) {
                                 AppLocale.HI -> "hi-IN"
@@ -130,10 +139,10 @@ fun DiscoverScreen(
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag)
                             }
                             runCatching { speechLauncher.launch(intent) }.onFailure {
-                                Toast.makeText(context, "Voice input unavailable on this device", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, strings.voiceUnavailable, Toast.LENGTH_SHORT).show()
                             }
                         }) {
-                            Icon(Icons.Filled.Mic, contentDescription = "Voice input", tint = SevaColors.Primary)
+                            Icon(Icons.Filled.Mic, contentDescription = null, tint = SevaColors.Primary)
                         }
                     }
 
@@ -143,7 +152,8 @@ fun DiscoverScreen(
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 5,
-                        placeholder = { Text(strings.describePlaceholder) },
+                        label = { Text(strings.textLabel) },
+                        placeholder = { Text(strings.textPlaceholder) },
                         shape = RoundedCornerShape(12.dp),
                     )
 
@@ -169,11 +179,11 @@ fun DiscoverScreen(
                             if (state.extracting) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
-                                    color = androidx.compose.ui.graphics.Color.White,
+                                    color = Color.White,
                                     strokeWidth = 2.dp,
                                 )
                             } else {
-                                Text(strings.findSchemes)
+                                Text(strings.extractButton)
                             }
                         }
                     }
@@ -181,7 +191,7 @@ fun DiscoverScreen(
             }
         }
 
-        // Complete 12-field Citizen Profile Form & Confirmation
+        // Complete 12-field Citizen Profile Form & Confirmation (02)
         item {
             val facts = state.draftFacts
             Card(
@@ -193,18 +203,24 @@ fun DiscoverScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Text(
+                        strings.confirmEyebrow,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SevaColors.Primary,
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Your Citizen Details", style = MaterialTheme.typography.titleMedium)
+                        Text(strings.confirmTitle, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                         StatusPill(
-                            text = if (state.confirmed) "Confirmed" else "Draft",
+                            text = if (state.confirmed) strings.statusConfirmed else strings.statusDraft,
                             containerColor = if (state.confirmed) SevaColors.EmeraldSoft else SevaColors.AmberSoft,
                             contentColor = if (state.confirmed) SevaColors.Emerald else SevaColors.Amber,
                         )
                     }
+                    Text(strings.confirmLead, style = MaterialTheme.typography.bodyMedium)
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
@@ -213,7 +229,7 @@ fun DiscoverScreen(
                                 val parsed = raw.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 120)
                                 vm.updateDraftFacts { it.copy(age = parsed) }
                             },
-                            label = { Text("Age") },
+                            label = { Text(strings.fieldAge) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f),
@@ -225,7 +241,7 @@ fun DiscoverScreen(
                                 val parsed = raw.filter { it.isDigit() }.toIntOrNull()
                                 vm.updateDraftFacts { it.copy(familyIncomeInr = parsed) }
                             },
-                            label = { Text("Annual Income (â‚¹)") },
+                            label = { Text(strings.fieldIncome) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1.4f),
@@ -233,12 +249,12 @@ fun DiscoverScreen(
                         )
                     }
 
-                    Text("Focus Category", style = MaterialTheme.typography.labelMedium)
+                    Text(strings.fieldCategory, style = MaterialTheme.typography.labelMedium)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        ReferenceData.interestCategories.forEach { (key, label) ->
+                        ReferenceData.interestCategories(locale).forEach { (key, label) ->
                             val selected = facts.category == key || facts.category.equals(label, ignoreCase = true)
                             FilterChip(
                                 selected = selected,
@@ -265,11 +281,14 @@ fun DiscoverScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                "State, Occupation, Education, Social Category & More",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    strings.accordionTitle,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(strings.accordionSubtitle, style = MaterialTheme.typography.bodyMedium)
+                            }
                             Icon(
                                 imageVector = if (showAdditional) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                                 contentDescription = null,
@@ -284,10 +303,10 @@ fun DiscoverScreen(
                                 onExpandedChange = { stateDropdownExpanded = !stateDropdownExpanded },
                             ) {
                                 OutlinedTextField(
-                                    value = ReferenceData.stateName(facts.stateCode),
+                                    value = ReferenceData.stateName(facts.stateCode, locale),
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("State or Union Territory") },
+                                    label = { Text(strings.fieldState) },
                                     trailingIcon = {
                                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateDropdownExpanded)
                                     },
@@ -301,13 +320,13 @@ fun DiscoverScreen(
                                     onDismissRequest = { stateDropdownExpanded = false },
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Not set") },
+                                        text = { Text(strings.unsetOption) },
                                         onClick = {
                                             vm.updateDraftFacts { it.copy(stateCode = null) }
                                             stateDropdownExpanded = false
                                         },
                                     )
-                                    ReferenceData.states.forEach { (code, name) ->
+                                    ReferenceData.stateList(locale).forEach { (code, name) ->
                                         DropdownMenuItem(
                                             text = { Text("$name ($code)") },
                                             onClick = {
@@ -324,7 +343,7 @@ fun DiscoverScreen(
                                 onValueChange = { raw ->
                                     vm.updateDraftFacts { it.copy(occupation = raw.ifBlank { null }) }
                                 },
-                                label = { Text("Occupation") },
+                                label = { Text(strings.fieldOccupation) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp),
@@ -336,7 +355,7 @@ fun DiscoverScreen(
                                     onValueChange = { raw ->
                                         vm.updateDraftFacts { it.copy(gender = raw.ifBlank { null }) }
                                     },
-                                    label = { Text("Gender") },
+                                    label = { Text(strings.fieldGender) },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
@@ -346,7 +365,7 @@ fun DiscoverScreen(
                                     onValueChange = { raw ->
                                         vm.updateDraftFacts { it.copy(socialCategory = raw.ifBlank { null }) }
                                     },
-                                    label = { Text("Social Category (e.g. SC/ST/OBC)") },
+                                    label = { Text(strings.fieldSocialCategory) },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
@@ -354,34 +373,39 @@ fun DiscoverScreen(
                             }
 
                             BooleanTriStateRow(
-                                label = "Student",
+                                label = strings.fieldStudent,
+                                strings = strings,
                                 value = facts.isStudent,
                                 onSelect = { selected -> vm.updateDraftFacts { it.copy(isStudent = selected) } },
                             )
 
                             BooleanTriStateRow(
-                                label = "Person with Disability",
+                                label = strings.fieldDisability,
+                                strings = strings,
                                 value = facts.hasDisability,
                                 onSelect = { selected -> vm.updateDraftFacts { it.copy(hasDisability = selected) } },
                             )
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = facts.landAreaAcres?.toString().orEmpty(),
-                                    onValueChange = { raw ->
-                                        vm.updateDraftFacts { it.copy(landAreaAcres = raw.toDoubleOrNull()) }
-                                    },
-                                    label = { Text("Land (Acres)") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp),
-                                )
-                            }
+                            OutlinedTextField(
+                                value = facts.landAreaAcres?.toString().orEmpty(),
+                                onValueChange = { raw ->
+                                    vm.updateDraftFacts { it.copy(landAreaAcres = raw.toDoubleOrNull()) }
+                                },
+                                label = { Text(strings.fieldLandArea) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                            )
 
-                            Text("Land Registration", style = MaterialTheme.typography.labelMedium)
+                            Text(strings.fieldLandReg, style = MaterialTheme.typography.labelMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(null to "Unset", "yes" to "Yes", "no" to "No", "not_sure" to "Not sure").forEach { (v, l) ->
+                                listOf(
+                                    null to strings.unsetOption,
+                                    "yes" to strings.yesOption,
+                                    "no" to strings.noOption,
+                                    "not_sure" to strings.notSureOption,
+                                ).forEach { (v, l) ->
                                     FilterChip(
                                         selected = facts.landRegistration == v,
                                         onClick = { vm.updateDraftFacts { it.copy(landRegistration = v) } },
@@ -406,7 +430,7 @@ fun DiscoverScreen(
                         if (state.confirming) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = androidx.compose.ui.graphics.Color.White,
+                                color = Color.White,
                                 strokeWidth = 2.dp,
                             )
                         } else {
@@ -434,13 +458,18 @@ fun DiscoverScreen(
 @Composable
 private fun BooleanTriStateRow(
     label: String,
+    strings: LocalizedCopy,
     value: Boolean?,
     onSelect: (Boolean?) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(null to "Unset", true to "Yes", false to "No").forEach { (v, text) ->
+            listOf(
+                null to strings.unsetOption,
+                true to strings.yesOption,
+                false to strings.noOption,
+            ).forEach { (v, text) ->
                 FilterChip(
                     selected = value == v,
                     onClick = { onSelect(v) },
